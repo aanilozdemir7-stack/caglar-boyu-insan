@@ -2,14 +2,19 @@
 // (önemli öğeler ortadaki ~460x460'lık alanda durur ki dikey ve yatay ekranda da görünsün).
 // POV elleri ayrı bir katmandır ve her zaman ekranın altına yaslanır.
 import { INK, SKIN, avatarParts, outfitColors, randomAvatar, seeded, shade } from './avatar.js';
+import { volume, protect, release } from './shading.js';
+import { castFor, headgear } from './people.js';
 export { INK, shade, avatarParts };
 
-export const S = 5; // kontur kalınlığı
+export const S = 4; // kontur kalınlığı
 let gid = 0;
 
 // Ekranda görünen sahne alanı (sceneSVG her çizimde günceller). Dar dikey ekranlarda kenara düşen
 // insanlar içeri alınır ya da gizlenir; böylece yarısı kesik kişiler görünmez.
 let VIEW = { x: 0, y: 0, w: 1000, h: 1000 };
+// Açık meydanda duran kişiler: havada kesik büst yerine tam boy çizilir.
+const TAM_BOY = new Set(['mese', 'kasaba_meydan', 'efes_cadde', 'sardes_pazar', 'bergama_cadde', 'kayseri_carsi', 'karum_sokak', 'saray_kapi', 'hattusa_kapi', 'gece_karum', 'gece_dam_kisi']);
+let KEY = '';
 let PLACED = []; // bu sahnede yerleştirilen kişilerin yatay aralıkları
 export function fitX(x, hw, maxHide = 1.25) {
   const lo = VIEW.x + 8, hi = VIEW.x + VIEW.w - 8;
@@ -34,9 +39,20 @@ export function viewBand() { return { ...VIEW }; }
 
 export function sky(top, mid, bottom) {
   const id = 'sky' + (++gid);
+  const lum = parseInt(mid.slice(1, 3), 16) + parseInt(mid.slice(3, 5), 16) + parseInt(mid.slice(5, 7), 16);
+  const day = lum > 330;
+  const r = rnd(lum + 17);
+  let streaks = '';
+  // Uzun, ince tüy bulutlar: düz renk geçişini kırar.
+  for (let i = 0; i < 9; i++) {
+    const x = r() * 1000, y = 60 + r() * 330, w = 130 + r() * 260, h = 5 + r() * 13;
+    streaks += `<path d="M${(x - w).toFixed(0)} ${y.toFixed(0)} Q${(x - w * 0.2).toFixed(0)} ${(y - h * 2).toFixed(0)} ${(x + w).toFixed(0)} ${(y - h).toFixed(0)} Q${(x + w * 0.1).toFixed(0)} ${(y + h).toFixed(0)} ${(x - w).toFixed(0)} ${y.toFixed(0)}Z"/>`;
+  }
   return `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="${top}"/><stop offset=".6" stop-color="${mid}"/><stop offset="1" stop-color="${bottom}"/></linearGradient></defs>
-    <rect width="1000" height="1000" fill="url(#${id})"/>`;
+    <stop offset="0" stop-color="${shade(top, day ? -0.12 : -0.2)}"/><stop offset=".28" stop-color="${mid}"/><stop offset=".52" stop-color="${bottom}"/><stop offset="1" stop-color="${bottom}"/></linearGradient></defs>
+    <rect width="1000" height="1000" fill="url(#${id})"/>
+    <g fill="${day ? '#ffffff' : shade(bottom, 0.25)}" opacity="${day ? 0.2 : 0.1}">${streaks}</g>
+    <path d="M0 566 Q140 540 290 556 T560 548 T820 558 T1000 546 V1000 H0Z" fill="${day ? shade(bottom, -0.3) : shade(bottom, -0.25)}" data-flat="1"/><path d="M0 604 Q240 584 470 600 T1000 592 V1000 H0Z" fill="${shade(bottom, -0.38)}" data-flat="1"/>`;
 }
 
 export function vignette(strength = 0.55) {
@@ -48,7 +64,7 @@ export function vignette(strength = 0.55) {
 export function light(x, y, r, color, op = 0.6, cls = '') {
   const id = 'lt' + (++gid);
   return `<defs><radialGradient id="${id}"><stop offset="0" stop-color="${color}" stop-opacity="${op}"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></radialGradient></defs>
-    <circle class="${cls}" cx="${x}" cy="${y}" r="${r}" fill="url(#${id})"/>`;
+    <circle class="${cls}" cx="${x}" cy="${y}" r="${r}" fill="url(#${id})" stroke="none"/>`;
 }
 
 export function haze(y1, y2, color, op = 0.35) {
@@ -73,20 +89,31 @@ export function milkyway() {
 }
 
 export function cloud(x, y, s, fill, op = 1) {
-  return `<g transform="translate(${x} ${y}) scale(${s})" opacity="${op}"><path d="M-80 0 Q-80 -34 -44 -34 Q-36 -64 -2 -60 Q28 -84 56 -50 Q92 -54 92 -18 Q110 -10 100 0Z" fill="${fill}" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/></g>`;
+  const lo = shade(fill, -0.14);
+  return `<g transform="translate(${x} ${y}) scale(${s})" opacity="${op}"><g class="a-drift" style="animation-delay:-${(x % 37).toFixed(0)}s">
+    <path d="M-104 2 Q-110 -22 -80 -24 Q-76 -52 -46 -48 Q-30 -80 4 -68 Q34 -86 58 -54 Q92 -58 94 -24 Q122 -20 116 2Z" fill="${lo}" data-flat="1"/>
+    <path d="M-92 -8 Q-90 -26 -70 -26 Q-66 -50 -42 -46 Q-26 -76 6 -64 Q32 -80 54 -50 Q82 -52 84 -26 Q70 -14 40 -20 Q10 -4 -22 -16 Q-56 -2 -92 -8Z" fill="${shade(fill, 0.35)}" data-flat="1"/>
+    <path d="M-50 -38 Q-28 -66 2 -56" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="4" stroke-linecap="round"/></g></g>`;
 }
 
 export function hill(d, fill, op = 1) {
-  return `<path d="${d}" fill="${fill}" stroke="${INK}" stroke-width="${S}" stroke-linejoin="round" opacity="${op}"/>`;
+  const id = 'hl' + (++gid);
+  return `<g opacity="${op}"><path d="${d}" fill="${fill}" stroke="${shade(fill, -0.5)}" stroke-width="3" stroke-linejoin="round"/>
+    <clipPath id="${id}"><path d="${d}"/></clipPath><g clip-path="url(#${id})"><path d="${d}" transform="translate(0 7)" fill="none" stroke="${shade(fill, 0.4)}" stroke-width="7" opacity=".4"/><path d="${d}" transform="translate(0 26)" fill="none" stroke="${shade(fill, 0.25)}" stroke-width="22" opacity=".13"/></g></g>`;
 }
 
 export function texture(x1, y1, x2, y2, n, color, seed = 1, len = 18) {
-  let s = ''; const r = rnd(seed);
-  for (let i = 0; i < n; i++) {
-    const x = x1 + r() * (x2 - x1), y = y1 + r() * (y2 - y1);
-    s += `M${x.toFixed(0)} ${y.toFixed(0)} l${(len * (0.6 + r() * 0.6)).toFixed(0)} ${(-2 - r() * 4).toFixed(0)} `;
+  // Zemin dokusu: uzakta küçük ve sık, yakında büyük; çizgi, çakıl ve gölge karışık.
+  let s = '', pebbles = '', tufts = ''; const r = rnd(seed);
+  const hi = shade(color, 0.35);
+  for (let i = 0; i < n * 2; i++) {
+    const t = r() ** 0.8, x = x1 + r() * (x2 - x1), y = y1 + t * (y2 - y1), k = 0.35 + t * 1.1;
+    const m = i % 7;
+    if (m < 4) s += `M${x.toFixed(0)} ${y.toFixed(0)} q${(len * k * 0.6).toFixed(0)} ${(-4 * k).toFixed(0)} ${(len * k * 1.3).toFixed(0)} 0 `;
+    else if (m < 6) pebbles += `<path d="M${(x - 7 * k).toFixed(1)} ${y.toFixed(1)} q${(2 * k).toFixed(1)} ${(-7 * k).toFixed(1)} ${(8 * k).toFixed(1)} ${(-6 * k).toFixed(1)} q${(7 * k).toFixed(1)} ${k.toFixed(1)} ${(7 * k).toFixed(1)} ${(6 * k).toFixed(1)}Z" fill="${i % 2 ? color : hi}"/>`;
+    else tufts += `M${x.toFixed(0)} ${y.toFixed(0)} q-2 ${(-8 * k).toFixed(0)} ${(-6 * k).toFixed(0)} ${(-14 * k).toFixed(0)} M${x.toFixed(0)} ${y.toFixed(0)} q1 ${(-10 * k).toFixed(0)} ${(2 * k).toFixed(0)} ${(-18 * k).toFixed(0)} M${x.toFixed(0)} ${y.toFixed(0)} q3 ${(-7 * k).toFixed(0)} ${(8 * k).toFixed(0)} ${(-12 * k).toFixed(0)} `;
   }
-  return `<path d="${s}" stroke="${color}" stroke-width="3" stroke-linecap="round" fill="none" opacity=".55"/>`;
+  return `<g opacity=".6"><path d="${s}" stroke="${color}" stroke-width="3" stroke-linecap="round" fill="none"/>${pebbles}<path d="${tufts}" stroke="${shade(color, -0.2)}" stroke-width="2.5" stroke-linecap="round" fill="none"/></g>`;
 }
 
 export function grass(x, y, s = 1, color = '#6b5a2a', delay = 0) {
@@ -94,7 +121,8 @@ export function grass(x, y, s = 1, color = '#6b5a2a', delay = 0) {
 }
 
 export function rock(x, y, s, fill) {
-  return `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-60 0 Q-64 -34 -30 -44 Q0 -62 34 -42 Q64 -30 60 0Z" fill="${fill}" stroke="${INK}" stroke-width="${S / s}" stroke-linejoin="round"/><path d="M-30 -30 q20 -10 40 -4" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="${4 / s}" stroke-linecap="round"/></g>`;
+  return `<g transform="translate(${x} ${y}) scale(${s})">${shadow(4, 2, 70, 0.3)}<path d="M-62 0 L-58 -26 L-34 -46 L2 -56 L36 -42 L58 -20 L62 0Z" fill="${fill}" stroke="${shade(fill, -0.6)}" stroke-width="${3 / s}" stroke-linejoin="round"/>
+    <path d="M-34 -46 L2 -56 L36 -42 L10 -34 L-14 -30Z" fill="${shade(fill, 0.28)}"/><path d="M10 -34 L36 -42 L58 -20 L62 0 L24 0Z" fill="${shade(fill, -0.28)}"/><path d="M-14 -30 L-22 -8 M10 -34 L16 -14" stroke="${shade(fill, -0.4)}" stroke-width="${2.4 / s}" fill="none" stroke-linecap="round"/></g>`;
 }
 
 export function shadow(x, y, rx, op = 0.35) {
@@ -145,20 +173,21 @@ export function pillar(x, base, h, w, stone, { relief, arms = true, side = 'righ
 }
 
 export function fire(x, y, s = 1) {
-  return `${light(x, y - 60 * s, 330 * s, '#ffb347', 0.55, 'a-glow')}
+  const tongue = (dx, h, w, c, cls, d) => `<path class="${cls}" style="animation-delay:-${d}s" data-flat="1" d="M${dx} ${-h} C${dx + w * 0.2} ${-h * 0.72} ${dx + w * 1.05} ${-h * 0.5} ${dx + w * 0.72} ${-h * 0.2} Q${dx + w * 0.5} 2 ${dx} 4 Q${dx - w * 0.6} 2 ${dx - w * 0.75} ${-h * 0.22} C${dx - w} ${-h * 0.46} ${dx - w * 0.12} ${-h * 0.6} ${dx} ${-h}Z" fill="${c}"/>`;
+  return `${light(x, y - 60 * s, 380 * s, '#ff9d3d', 0.6, 'a-glow')}
   <g transform="translate(${x} ${y}) scale(${s})">
-    ${shadow(0, 14, 90, 0.4)}
-    ${[-60, -30, 0, 30, 60].map((dx, i) => `<ellipse cx="${dx}" cy="${10 - Math.abs(dx) * 0.05}" rx="16" ry="10" fill="${['#7d7468', '#6d665c', '#8a8174'][i % 3]}" stroke="${INK}" stroke-width="4"/>`).join('')}
-    <g stroke="${INK}" stroke-width="${S}">
-      <rect x="-74" y="-16" width="148" height="24" rx="12" fill="#6b4529" transform="rotate(-15)"/>
-      <rect x="-74" y="-16" width="148" height="24" rx="12" fill="#7a5030" transform="rotate(15)"/>
+    ${shadow(0, 16, 104, 0.45)}
+    <ellipse cx="0" cy="8" rx="70" ry="14" fill="#ff7a1e" opacity=".55" data-flat="1"/>
+    ${tongue(-26, 118, 30, '#c93a12', 'a-flame', 0.2)}${tongue(28, 130, 32, '#d4470f', 'a-flame2', 0.5)}${tongue(2, 184, 44, '#e25a14', 'a-flame', 0)}
+    ${tongue(-14, 104, 24, '#f58a22', 'a-flame2', 0.3)}${tongue(18, 112, 24, '#f7952a', 'a-flame', 0.6)}${tongue(2, 136, 28, '#fbab35', 'a-flame2', 0.1)}
+    ${tongue(-4, 78, 18, '#ffd663', 'a-flame', 0.4)}${tongue(8, 62, 13, '#fff3b8', 'a-flame2', 0.2)}
+    ${KEY === 'yangin_sehir' || KEY === 'ahsap_yangin' ? '' : `<g stroke="#1f120c" stroke-width="3">
+      <rect x="-80" y="-12" width="160" height="22" rx="11" fill="#4a2c1a" transform="rotate(-13)"/>
+      <rect x="-80" y="-12" width="160" height="22" rx="11" fill="#5d3920" transform="rotate(13)"/>
     </g>
-    <path d="M-50 -14 l14 -4 M30 -18 l16 4" stroke="#a87048" stroke-width="4" stroke-linecap="round"/>
-    <path class="a-flame" d="M0 -170 C52 -100 70 -46 36 -6 L-36 -6 C-70 -46 -52 -100 0 -170Z" fill="#e8701c" stroke="${INK}" stroke-width="${S}"/>
-    <path class="a-flame2" d="M-6 -128 C30 -84 38 -44 20 -6 L-22 -6 C-40 -40 -30 -84 -6 -128Z" fill="#f6a43a"/>
-    <path class="a-flame" d="M2 -84 C20 -58 22 -30 12 -6 L-12 -6 C-22 -30 -16 -58 2 -84Z" fill="#ffe27a"/>
-    <g fill="#ffd34d"><circle class="a-spark" cx="-18" cy="-150" r="4"/><circle class="a-spark" style="animation-delay:.6s" cx="22" cy="-140" r="3"/><circle class="a-spark" style="animation-delay:1.1s" cx="4" cy="-176" r="3"/><circle class="a-spark" style="animation-delay:1.5s" cx="-30" cy="-120" r="2.5"/></g>
-    <circle class="a-smoke" cx="0" cy="-200" r="26" fill="#6a6470" opacity=".4"/>
+    <path d="M-56 -10 l30 8 M26 -8 l32 -10 M-20 4 h34" stroke="#ff8a2a" stroke-width="4" stroke-linecap="round" class="a-glow"/>
+    ${[-86, -58, -26, 8, 42, 76].map((dx, i) => `<path d="M${dx - 18} 24 q-2 -22 16 -24 q20 -2 20 24Z" fill="${['#6f665c', '#5c544c', '#7d7468'][i % 3]}" stroke="#1f1612" stroke-width="3"/>`).join('')}`}
+    <g fill="#ffd34d" data-flat="1"><circle class="a-spark" cx="-18" cy="-150" r="3.4"/><circle class="a-spark" style="animation-delay:.6s" cx="22" cy="-140" r="2.6"/><circle class="a-spark" style="animation-delay:1.1s" cx="4" cy="-176" r="2.8"/><circle class="a-spark" style="animation-delay:1.5s" cx="-30" cy="-120" r="2.2"/></g>
   </g>`;
 }
 
@@ -180,12 +209,23 @@ export function npc(x0, y0, s0, seed, era = 1, { tint = 0, flip = false, bob = f
     const bottom = VIEW.y + VIEW.h + 10;
     if (y < bottom) ext = (bottom - y) / s;
   }
+  const tam = !front && TAM_BOY.has(KEY);
+  if (tam) { ext = 130; }
   const x = fixed ? x0 : fitX(xa, 82 * s);
   if (x === null) return '';
-  const av = randomAvatar(rnd(seed));
+  const av = castFor(randomAvatar(rnd(seed)), era, seed);
   const oc = outfitColors(era);
-  const torso = ext ? `<rect x="18" y="220" width="164" height="${(ext + 4).toFixed(1)}" fill="${oc.base}"/><path d="M18 220 V${(222 + ext).toFixed(1)} M182 220 V${(222 + ext).toFixed(1)}" stroke="${INK}" stroke-width="5"/>` : '';
-  const body = `<g transform="translate(${x - 100 * s * (flip ? -1 : 1)} ${y - 222 * s}) scale(${flip ? -s : s} ${s})">${avatarParts(av, era)}${torso}</g>`;
+  // Büst ekranın altına doğru gövdeye bağlanır: omuzdan aşağı genişleyen giysi, kollar ve kıvrımlar.
+  const H = 222 + ext, dk = shade(oc.base, -0.3), lt = shade(oc.base, 0.16);
+  const mod = era >= 10; // yakın çağlarda düz kesim ceket/kazak, eski çağlarda bol giysi
+  const L = mod ? 14 : -8, R = 200 - L, m1 = mod ? 17 : 10, m2 = mod ? 15 : 0;
+  const side = `C${m1} ${219 + ext * 0.3} ${m2} ${219 + ext * 0.6} ${L} ${H}`, sideR = `C${200 - m2} ${219 + ext * 0.6} ${200 - m1} ${219 + ext * 0.3} 182 219`;
+  const feet = tam ? `<ellipse cx="100" cy="${H + 6}" rx="120" ry="16" fill="#000" opacity=".3"/><path d="M56 ${H - 4} h30 v16 h-40 q0 -12 10 -16Z M114 ${H - 4} h30 q10 4 10 16 h-40Z" fill="#3a2a20" stroke="${INK}" stroke-width="5"/>` : '';
+  const folds = mod ? `<path d="M100 224 V${H}" stroke="${dk}" stroke-width="4"/><path d="M50 ${H} V240 M150 ${H} V240" stroke="${INK}" stroke-width="4" opacity=".75"/>`
+    : `<path d="M52 236 Q44 ${230 + ext * 0.5} 40 ${H} M148 236 Q156 ${230 + ext * 0.5} 160 ${H}" fill="none" stroke="${INK}" stroke-width="4" opacity=".75"/><path d="M78 240 Q74 ${240 + ext * 0.4} 80 ${H} M122 236 Q130 ${240 + ext * 0.4} 124 ${H}" fill="none" stroke="${dk}" stroke-width="4"/>`;
+  const torso = ext ? `${feet}<path d="M18 219 ${side} H${R} ${sideR}Z" fill="${oc.base}"/><path d="M150 219 H182 L${R} ${H} H160Z" fill="${dk}" opacity=".45"/>${folds}<path d="M28 232 Q${m1 + 8} ${230 + ext * 0.4} ${L + 14} ${H}" fill="none" stroke="${lt}" stroke-width="5" opacity=".7"/>
+    <path d="M18 219 ${side} ${tam ? `H${R}` : `M${R} ${H}`} ${sideR}" fill="none" stroke="${INK}" stroke-width="5"/>` : '';
+  const body = `<g transform="translate(${x - 100 * s * (flip ? -1 : 1)} ${y - 222 * s}) scale(${flip ? -s : s} ${s})">${protect(avatarParts(av, era) + headgear(av, era, seed) + torso)}</g>`;
   const t = tint ? `<g transform="translate(${x - 100 * s} ${y - 222 * s}) scale(${s})"><rect x="0" y="0" width="200" height="222" fill="#000" opacity="0"/></g>` : '';
   return `<g class="${bob ? 'a-bob' : ''}" style="${bob ? `animation-delay:${(seed % 10) / 7}s` : ''}">${body}${t}</g>`;
 }
@@ -195,7 +235,7 @@ export function silhouette(x0, y, s, color = '#1c1418', fixed = false) {
   const x = fixed ? x0 : fitX(x0, 60 * s, 0.7);
   if (x === null) return '';
   return `<g transform="translate(${x} ${y}) scale(${s})" fill="${color}" stroke="${INK}" stroke-width="4">
-    <path d="M-60 0 C-58 -60 -40 -84 0 -86 C40 -84 58 -60 60 0Z"/><circle cx="0" cy="-118" r="36"/></g>`;
+    <path d="M-58 20 C-60 -50 -44 -82 -12 -86 L12 -86 C44 -82 60 -50 58 20 L52 70 L44 70 L40 200 H8 L2 90 L-6 200 H-40 L-44 70 L-52 70Z"/><path d="M-12 -92 h24 v14 h-24Z"/><ellipse cx="0" cy="-118" rx="29" ry="33"/><path d="M22 -140 Q34 -118 24 -96 M20 -82 C46 -74 58 -44 57 16" fill="none" stroke="#ffb26a" stroke-width="4" opacity=".4"/></g>`;
 }
 
 export function gazelle(x, y, s, color, delay = 0) {
@@ -321,7 +361,7 @@ export const SCENES = {
     ${[120, 260, 760, 900].map((x, i) => `<g transform="translate(${x} 400)"><path d="M0 0 v-60" stroke="#4a3a24" stroke-width="10"/><circle cx="0" cy="-80" r="${36 + i * 4}" fill="${i % 2 ? '#5a6a3a' : '#66764a'}" stroke="${INK}" stroke-width="${S}"/></g>`).join('')}
     <rect x="0" y="460" width="1000" height="540" fill="#356f78" stroke="${INK}" stroke-width="${S}"/>
     ${light(500, 520, 360, '#f6d2a0', 0.3)}
-    <g opacity=".85" transform="translate(385 500) scale(1.15)">${avatarParts(av, 1)}</g>
+    <g opacity=".85" transform="translate(385 500) scale(1.15)">${protect(avatarParts(av, 1))}</g>
     <rect x="0" y="460" width="1000" height="540" fill="#356f78" opacity=".3"/>
     ${[560, 610, 660, 710, 770, 830].map((y, i) => `<path class="a-ripple" style="animation-delay:${i * 0.35}s" d="M${340 + (i % 2) * 20} ${y} q30 -10 60 0 t60 0 t60 0 t60 0 t60 0" fill="none" stroke="#c6e8ea" stroke-width="5" stroke-linecap="round"/>`).join('')}
     ${[40, 130, 870, 950].map((x, i) => `<g class="a-sway" style="animation-delay:${i * 0.5}s"><path d="M${x} 490 q-14 -80 6 -150 M${x + 18} 490 q12 -60 -4 -120 M${x + 8} 490 q4 -90 2 -170" fill="none" stroke="#4b5a2a" stroke-width="7" stroke-linecap="round"/><ellipse cx="${x + 10}" cy="330" rx="7" ry="18" fill="#6a4a2a" stroke="${INK}" stroke-width="3"/></g>`).join('')}
@@ -986,5 +1026,6 @@ export function sceneSVG(key, av, w = 1000, h = 1000) {
   const [vx, vy, vw, vh] = vb.split(' ').map(Number);
   VIEW = { x: vx, y: vy, w: vw, h: vh };
   PLACED = [];
-  return `<svg class="bg" data-key="${key}" viewBox="${vb}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${(() => { try { return fn(av); } finally { VIEW = { x: 0, y: 0, w: 1000, h: 1000 }; } })()}</svg>`;
+  KEY = key;
+  return `<svg class="bg" data-key="${key}" viewBox="${vb}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${(() => { try { return release(volume(fn(av), ++gid)); } finally { VIEW = { x: 0, y: 0, w: 1000, h: 1000 }; } })()}</svg>`;
 }

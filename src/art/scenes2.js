@@ -902,6 +902,7 @@ Object.assign(SCENES, {
   kahvehane: () => `
     ${interior('#d8c4a0', '#8a6a4a', { beam: '#5a3a24', window: true })}
     <g stroke="${INK}" stroke-width="${S}"><path d="M0 640 H1000 V700 H0Z" fill="#a8342a"/>${[...Array(10)].map((_, i) => `<path d="M${i * 100 + 20} 652 l30 18 l30 -18" fill="none" stroke="#e8c45a" stroke-width="4"/>`).join('')}</g>
+    <g stroke="${INK}" stroke-width="${S}"><path d="M690 640 V440 Q780 350 870 440 V640Z" fill="#b89a72"/><path d="M716 640 V470 Q780 400 844 470 V640Z" fill="#2a1c16"/><path d="M700 566 H860 V640 H700Z" fill="#8a7050"/></g>
     ${fire(780, 560, 0.5)}
     <g stroke="${INK}" stroke-width="4" transform="translate(780 520)"><path d="M-20 0 Q-30 -40 0 -50 Q30 -40 20 0Z" fill="#b08a3a"/><path d="M20 -30 Q50 -40 46 -70" fill="none" stroke-width="6"/></g>
     ${[300, 440, 560].map((x) => `<g stroke="${INK}" stroke-width="3"><path d="M${x - 14} 640 l4 -24 h20 l4 24Z" fill="#f2ead8"/></g>`).join('')}
@@ -932,7 +933,7 @@ Object.assign(SCENES, {
 
   ahsap_mahalle: () => `
     ${sky('#9cc6dc', '#c4dce4', '#f0e8d8')}
-    <g opacity=".7">${mosque(500, 300, 50)}</g>
+    ${hill("M0 430 Q250 350 500 346 T1000 420 V1000 H0Z", "#b7b79c")}<g opacity=".85">${mosque(500, 300, 50)}</g>
     ${woodHouse(-20, 760, 220, 380, '#a8784a')}${woodHouse(190, 760, 200, 330, '#c8a070')}${woodHouse(610, 760, 200, 340, '#b88a5a')}${woodHouse(800, 760, 230, 390, '#9a6a42')}
     <path d="M0 760 H1000 V1000 H0Z" fill="#a8a094" stroke="${INK}" stroke-width="${S}"/>
     ${texture(0, 780, 1000, 1000, 40, '#8a8478', 941, 20)}

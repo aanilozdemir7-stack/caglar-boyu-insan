@@ -13,7 +13,9 @@ Linki telefonda aç, dosyayı indir ve kur. İlk kurulumda telefon "bilinmeyen k
 ## Proje yapısı
 
 - `src/story/` — senaryolar (her çağ bir dosya; 14 çağın hepsi hazır; 14. çağ kurmaca bir yakın gelecek)
-- `src/art/` — kodla çizilen sahneler (`scenes.js`: çağ 1-3, `scenes2.js`: çağ 4-14) ve avatar
+- `src/art/` — kodla çizilen sahneler (`scenes.js`: çağ 1-3, `scenes2.js`: çağ 4-14) ve avatar; `scenes3.js`: yeniden çizilen 1. çağ, ek eşyalar ve açılış panoraması; `shading.js`: ortak ışık/hacim; `people.js`: dönemine uygun kişiler ve başlıklar
+- `src/story/yankilar.js` — çağ geçişlerinde rüyada geri dönen kararlar (yalnızca tek çağa ait izler kullanılır)
+- `src/fx.js` — kıvılcım, kar, yaprak gibi atmosfer; `src/audio/sfx.js` — kısa sesler ve sahne ortam sesi
 - `src/main.js` — oyun akışı (sahne, seçim, checkpoint)
 - `src/state.js` — cihaza kayıt
 - `android/` — Android uygulama kabı (Capacitor)

@@ -1,9 +1,19 @@
+import '@fontsource/alegreya/latin-800.css';
+import '@fontsource/alegreya/latin-ext-800.css';
+import '@fontsource/alegreya-sans/latin-500.css';
+import '@fontsource/alegreya-sans/latin-ext-500.css';
+import '@fontsource/alegreya-sans/latin-800.css';
+import '@fontsource/alegreya-sans/latin-ext-800.css';
 import './style.css';
 import { App as CapApp } from '@capacitor/app';
 import { Capacitor, SystemBars } from '@capacitor/core';
 import { avatarSVG, avatarThumb, CATEGORIES, DEFAULT_AVATAR, normalizeAvatar, randomAvatar } from './art/avatar.js';
 import { sceneSVG, hands, viewBoxFor } from './art/scenes.js';
 import './art/scenes2.js';
+import { panorama, walker } from './art/scenes3.js';
+import { yankiSec, hatiralar } from './story/yankilar.js';
+import { setFx, stopFx } from './fx.js';
+import { sfx, titre, setAmbience, stopAmbience } from './audio/sfx.js';
 import { ERA1 } from './story/cag1.js';
 import { attachNights } from './story/geceler.js';
 import { ERA2 } from './story/cag2.js';
@@ -30,6 +40,7 @@ const muzikBtn = () => `<button class="muzik${musicEnabled() ? '' : ' off'}" ari
 function toggleMusic(btn) {
   const on = setMusicEnabled(!musicEnabled());
   btn.classList.toggle('off', !on);
+  if (!on) stopAmbience(); else if (stage?.isConnected) setAmbience(stage.querySelector('.bg-layer').dataset.bg);
 }
 
 const ERAS = { 1: ERA1, 2: ERA2, 3: ERA3, 4: ERA4, 5: ERA5, 6: ERA6, 7: ERA7, 8: ERA8, 9: ERA9, 10: ERA10, 11: ERA11, 12: ERA12, 13: ERA13, 14: ERA14 };
@@ -47,11 +58,12 @@ async function titleScreen() {
   const saved = await load();
   theme(saved?.era || 1);
   const s = el(`<div class="screen title-screen">
+    <div class="pano">${panorama()}${walker()}</div>
     ${muzikBtn()}
-    <h1 class="logo outline">ÇAĞLAR<br>BOYU <em>İNSAN</em></h1>
+    <h1 class="logo">Çağlar Boyu<em>İnsan</em></h1>
     <p class="subtitle">Taş Devri'nden yarına. Her seçim kalıcı.</p>
-    ${saved ? '<button class="btn" data-a="devam">Devam et</button>' : ''}
-    <button class="btn ${saved ? 'ghost' : ''}" data-a="yeni">${saved ? 'En baştan başla' : 'Yeni oyun'}</button>
+    <div class="menu">${saved ? '<button class="btn" data-a="devam">Devam et<small>' + `Çağ ${saved.era} · ${esc(ERAS[saved.era].name)}` + '</small></button>' : ''}
+    <button class="btn ${saved ? 'ghost' : ''}" data-a="yeni">${saved ? 'En baştan başla' : 'Yeni oyun'}</button></div>
   </div>`);
   s.addEventListener('click', async (e) => {
     const mb = e.target.closest('.muzik');
@@ -121,21 +133,57 @@ function avatarScreen(initial) {
 }
 
 // ---------- Çağ kartı ----------
+// Çağların zaman çizgisi: hangi çağdasın, kaç çağ geride kaldı.
+const timeline = (n) => `<div class="tl" aria-hidden="true">${Object.keys(ERAS).map((k) => `<i class="${k < n ? 'past' : Number(k) === n ? 'now' : ''}"></i>`).join('')}</div>`;
+
 function eraCard(carry) {
   const era = ERAS[st.era];
   theme(st.era);
-  const s = el(`<div class="screen era-card">
+  stopAmbience();
+  const first = era.scenes[era.start];
+  const s = el(`<div class="screen era-card opening">
+    <div class="era-back">${sceneSVG(first.bg, st.avatar, innerWidth, innerHeight)}</div>
     <div class="av-preview">${avatarSVG(st.avatar, { era: st.era })}</div>
     <div class="era-text">
       <div class="era-no">ÇAĞ ${st.era}</div>
-      <h1 class="era-name outline">${up(era.name)}</h1>
+      <h1 class="era-name">${esc(era.name)}</h1>
       <div class="era-meta">${era.year} · ${era.place}${era.region && era.region !== era.place ? ` (${era.region})` : ''}</div>
-      ${carry ? `<p class="subtitle" style="margin:10px 0 0">${carry}</p>` : ''}
-      <div class="tap-hint" style="margin-top:12px">Başlamak için dokun</div>
+      ${carry ? `<p class="subtitle">${carry}</p>` : ''}
+      ${timeline(st.era)}
+      <div class="tap-hint">Başlamak için dokun</div>
     </div>
   </div>`);
-  s.addEventListener('click', () => startScene());
+  s.addEventListener('click', () => { sfx('dokun'); startScene(); }, { once: true });
   show(s);
+  sfx('cag');
+}
+
+// ---------- Rüya: önceki çağlardaki kararların yankısı ----------
+function dream(lines, done) {
+  theme(st.era);
+  const all = [st.era === 2 ? 'Uykunda bir *akbaba* dönüyor. "Gördüğün her şeyi hatırla," demişti.' : 'Uykunda *akbaba* yine geliyor.', ...lines];
+  const s = el(`<div class="screen dream">
+    <svg class="dream-sky" viewBox="${innerWidth > innerHeight ? '-300 124 1000 462' : '0 0 400 800'}" preserveAspectRatio="xMidYMid slice">${dreamArt()}</svg>
+    <div class="dream-text"></div><div class="tap-hint"></div></div>`);
+  const box = s.querySelector('.dream-text'), hint = s.querySelector('.tap-hint');
+  let i = 0;
+  const next = () => {
+    if (i >= all.length) { s.classList.add('out'); setTimeout(done, 450); return; }
+    box.appendChild(el(`<p>${fmt(all[i++])}</p>`));
+    hint.textContent = i < all.length ? 'Devam etmek için dokun' : 'Uyanmak için dokun';
+    sfx('ruya');
+  };
+  s.addEventListener('click', () => { if (!s.classList.contains('out')) next(); });
+  show(s);
+  next();
+}
+function dreamArt() {
+  let stars = '';
+  for (let i = 0; i < 150; i++) stars += `<circle cx="${((i * 97) % 1000) - 300}" cy="${(i * i * 31) % 800}" r="${0.5 + (i % 4) * 0.35}" class="${i % 3 ? '' : 'a-twinkle'}" style="animation-delay:-${i % 5}s"/>`;
+  return `<defs><radialGradient id="dg" cx=".5" cy=".3" r=".8"><stop offset="0" stop-color="#4a3a86"/><stop offset=".5" stop-color="#1c1746"/><stop offset="1" stop-color="#080618"/></radialGradient></defs><rect x="-400" width="1200" height="800" fill="url(#dg)"/><g fill="#e8e0ff">${stars}</g>
+    <circle cx="200" cy="230" r="96" fill="#f0e8d0" opacity=".9"/><circle cx="200" cy="230" r="130" fill="#f0e8d0" opacity=".12"/>
+    <g class="vulture"><g fill="#120c26"><g class="wing-l"><path d="M196 236 Q150 190 92 196 Q58 200 30 226 L52 224 L36 244 L62 236 L52 258 L80 244 L76 268 L104 250 L108 272 L132 252 Q168 256 196 256Z"/></g><g class="wing-r"><path d="M204 236 Q250 190 308 196 Q342 200 370 226 L348 224 L364 244 L338 236 L348 258 L320 244 L324 268 L296 250 L292 272 L268 252 Q232 256 204 256Z"/></g>
+    <path d="M186 238 Q200 222 214 238 Q216 268 200 288 Q184 268 186 238Z M190 282 L180 312 L200 302 L220 312 L210 282Z"/><path d="M194 234 Q190 214 200 206 Q212 204 212 214 L220 220 L210 222 Q208 232 206 238Z"/></g></g>`;
 }
 
 // ---------- Oyun ----------
@@ -146,11 +194,13 @@ let lines = [];
 function buildStage() {
   stage = el(`<div class="stage">
     <div class="layer bg-layer"></div>
+    <canvas class="layer fx"></canvas>
+    <div class="layer scrim"></div>
     <div class="layer hands-layer"></div>
     <div class="hud">
       <div class="card"><div class="k">YIL</div><div class="v" data-h="yil"></div></div>
       <div class="card"><div class="k">PARA</div><div class="v" data-h="para"></div></div>
-      <div class="card"><div class="k">ENERJİ</div><div class="v" data-h="enerji"></div></div>
+      <div class="card"><div class="k">ENERJİ</div><div class="v" data-h="enerji"></div><div class="bar"><i></i></div></div>
     </div>
     <div class="tag"></div>
     <button class="reset" aria-label="En baştan başla">↺</button>
@@ -179,6 +229,9 @@ function hud(prev) {
   set('yil', st.yil || era.year);
   set('para', `${st.para}<small>${st.birim || era.currency}</small>`, prev && prev.para !== st.para);
   set('enerji', `%${st.enerji}`, prev && prev.enerji !== st.enerji);
+  const bar = stage.querySelector('.bar i');
+  bar.style.transform = `scaleX(${st.enerji / 100})`;
+  bar.classList.toggle('low', st.enerji < 25);
   stage.querySelector('.tag').textContent = `${up(st.yer || era.place)} · GÜN ${st.day}`;
 }
 
@@ -202,8 +255,13 @@ function startScene(prev) {
   const bgLayer = stage.querySelector('.bg-layer');
   const key = sc.bg + '|' + st.scene;
   if (bgLayer.dataset.bg !== sc.bg) {
-    bgLayer.innerHTML = `<div class="layer bg-wrap">${sceneSVG(sc.bg, st.avatar, innerWidth, innerHeight)}</div>`;
+    // Yeni sahne eskisinin üstüne yumuşakça açılır.
+    const olds = [...bgLayer.children];
+    bgLayer.appendChild(el(`<div class="layer bg-wrap cam${1 + Math.floor(Math.random() * 3)}">${sceneSVG(sc.bg, st.avatar, innerWidth, innerHeight)}</div>`));
+    setTimeout(() => olds.forEach((n) => n.remove()), 850);
     bgLayer.dataset.bg = sc.bg;
+    setFx(stage.querySelector('.fx'), sc.bg);
+    setAmbience(sc.bg);
   }
   const hl = stage.querySelector('.hands-layer');
   if (hl.dataset.pose !== sc.hands) { hl.innerHTML = hands(sc.hands, st.avatar, st.era); hl.dataset.pose = sc.hands; }
@@ -230,7 +288,7 @@ function showLine() {
 
 function advance() {
   if (stage.classList.contains('choosing')) return;
-  if (lineIdx < lines.length - 1) { lineIdx++; showLine(); }
+  if (lineIdx < lines.length - 1) { lineIdx++; sfx('dokun'); showLine(); }
 }
 
 function costText(c) {
@@ -269,6 +327,7 @@ function showChoices() {
   stage.querySelector('.next-hint').textContent = '';
   const box = stage.querySelector('.choices');
   box.innerHTML = '';
+  box.classList.remove('done');
   sc.choices.forEach((c, i) => {
     if (c.show && !c.show(st)) return;
     const reqOk = !c.req || c.req(st);
@@ -276,7 +335,13 @@ function showChoices() {
     const info = !reqOk ? c.reqText || 'Koşul sağlanmadı' : c.info || costText(c.cost);
     const b = el(`<button class="choice ${ok ? '' : 'locked'}${c.night ? ' night' : ''}" style="animation-delay:${i * 0.08}s">
       <span>${c.night ? '<i class="star">✦</i>' : ''}${esc(c.text)}</span>${info ? `<span class="cost">${ok ? '' : '🔒 '}${esc(info)}</span>` : ''}</button>`);
-    b.addEventListener('click', () => ok && choose(i));
+    b.addEventListener('click', () => {
+      if (!ok) { sfx('kilit'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); return; }
+      if (box.classList.contains('done')) return;
+      box.classList.add('done'); b.classList.add('picked'); // seçilen kart parlar, diğerleri söner
+      sfx('sec'); titre(18);
+      setTimeout(() => choose(i), 340);
+    });
     box.appendChild(b);
   });
 }
@@ -285,14 +350,19 @@ async function choose(i, opts = {}) {
   const era = ERAS[st.era];
   const sc = getScene(era, st);
   const prev = { para: st.para, enerji: st.enerji };
+  const eff = opts.free ? {} : sc.choices[i].effect || {};
   applyChoice(era, st, i, Math.random, opts);
   await save(st); // checkpoint
-  if (!sc.hub && sc.choices.filter((x) => !x.show || x.show(st)).length > 1) toast('Seçimin kaydedildi');
+  if (!sc.hub && sc.choices.filter((x) => !x.show || x.show(st)).length > 1) {
+    const a = eff.akil || 0, b = eff.beden || 0;
+    if (a > b) { toast('Aklın iz bıraktı', 'akil'); sfx('akil'); } else if (b > a) { toast('Bedenin iz bıraktı', 'beden'); sfx('beden'); } else toast('Seçimin kaydedildi');
+  }
   startScene(prev);
 }
 
-function toast(msg) {
-  const t = el(`<div class="toast">${esc(msg)}</div>`);
+function toast(msg, kind = '') {
+  stage.querySelectorAll('.toast').forEach((n) => n.remove());
+  const t = el(`<div class="toast ${kind}">${esc(msg)}</div>`);
   stage.appendChild(t);
   setTimeout(() => t.remove(), 2100);
 }
@@ -304,7 +374,7 @@ function eraStats(s, eraNo) {
 }
 
 function endScreen() {
-  stage = null;
+  stage = null; stopFx(); stopAmbience();
   const era = ERAS[st.era];
   if (era.final) return gameEndScreen();
   theme(st.era);
@@ -315,7 +385,8 @@ function endScreen() {
     <div class="av-preview">${avatarSVG(st.avatar, { era: st.era })}</div>
     <div class="era-text">
       <div class="era-no">ÇAĞ ${st.era} TAMAMLANDI</div>
-      <h1 class="era-name outline">${up(era.name)}</h1>
+      <h1 class="era-name">${esc(era.name)}</h1>
+      ${timeline(st.era + 1)}
       <div class="era-meta">Bu çağda çoğunlukla ${yol} kullandın.<br>Kalan: ${st.para} ${st.birim || era.currency} · %${st.enerji} enerji · ${st.history.filter((h) => h.era === st.era || !h.era).length} karar</div>
       <p class="subtitle" style="margin:12px 0 10px">Sıradaki çağ: <b>${era.next.name}</b> — ${era.next.place}, ${era.next.year}${nextEra ? '' : '<br>Bu sürüm burada bitiyor. Kalan çağlar sonraki güncellemede gelecek; ilerlemen kayıtlı.'}</p>
       ${nextEra ? '<button class="btn" data-a="ileri">Sonraki çağa geç</button>' : ''}
@@ -343,7 +414,9 @@ function endScreen() {
       st.eraStarts = st.eraStarts || {};
       st.eraStarts[st.era] = snapshot(st);
       await save(st);
-      eraCard(carry);
+      const y = yankiSec(st);
+      await save(st);
+      if (y.length) dream(y, () => eraCard(carry)); else eraCard(carry);
     }
   });
   show(s);
@@ -373,10 +446,11 @@ function gameEndScreen() {
     <div class="av-preview">${avatarSVG(st.avatar, { era: st.era })}</div>
     <div class="era-text">
       <div class="era-no">YOLCULUK TAMAMLANDI</div>
-      <h1 class="era-name outline">ÇAĞLAR BOYU İNSAN</h1>
+      <h1 class="era-name">Çağlar Boyu İnsan</h1>
       <div class="era-meta">On dört çağ, ${toplamKarar} karar. Yüzyıllar boyunca çoğunlukla ${yol} yaslandın.</div>
       <div class="legend"><span><i class="ba"></i>akıl</span><span><i class="bb"></i>beden</span></div>
       <div class="erows">${rows}</div>
+      ${hatiralar(st).length ? `<div class="hatira"><h2>Taşların hatırladıkları</h2>${hatiralar(st).map(([e, t]) => `<p><b>${e}</b>${esc(t)}</p>`).join('')}</div>` : ''}
       <button class="btn" data-a="diger">Ya diğerini seçseydin?</button>
       <button class="btn ghost" data-a="bas">En baştan başla</button>
     </div>
@@ -427,7 +501,7 @@ function startSandbox(n) {
 }
 
 function sandboxEnd() {
-  stage = null;
+  stage = null; stopFx(); stopAmbience();
   const n = st.era;
   const yeni = eraStats(st, n);
   const eski = (mainSt.eraLog || []).find((l) => l.era === n);
@@ -436,7 +510,7 @@ function sandboxEnd() {
   const s = el(`<div class="screen era-card game-end">
     <div class="era-text">
       <div class="era-no">ÇAĞ ${n} · DİĞER YOL</div>
-      <h1 class="era-name outline">${up(ERAS[n].name)}</h1>
+      <h1 class="era-name">${esc(ERAS[n].name)}</h1>
       <div class="cmp">
         <div><b>Asıl yolun</b>${eski ? `<span>Akıl ${eski.akil} · Beden ${eski.beden}</span>` : ''}${eskiSec.map((t) => `<em>${esc(t)}</em>`).join('')}</div>
         <div><b>Bu sefer</b><span>Akıl ${yeni.akil} · Beden ${yeni.beden}</span>${yeniSec.map((t) => `<em>${esc(t)}</em>`).join('')}</div>
@@ -454,6 +528,7 @@ function sandboxEnd() {
 }
 
 function leaveSandbox() {
+  stopFx(); stopAmbience();
   if (mainSt) st = mainSt;
   mainSt = null;
   stage = null;
@@ -468,7 +543,7 @@ function confirmRestart(onYes) {
   </div></div>`);
   m.addEventListener('click', async (e) => {
     const a = e.target.closest('[data-a]')?.dataset.a;
-    if (a === 'evet') { await wipe(); m.remove(); stage = null; onYes(); }
+    if (a === 'evet') { await wipe(); m.remove(); stage = null; stopFx(); stopAmbience(); onYes(); }
     if (a === 'hayir' || e.target === m) m.remove();
   });
   app.appendChild(m);
@@ -488,6 +563,7 @@ function fitScene() {
     const size = `${innerWidth}x${innerHeight}`;
     if (size === lastSize) return;
     lastSize = size;
+    if (stage?.isConnected) setFx(stage.querySelector('.fx'), stage.querySelector('.bg-layer').dataset.bg);
     document.querySelectorAll('svg.bg').forEach((svg) => {
       const key = svg.dataset.key;
       if (st && st.avatar) svg.outerHTML = sceneSVG(key, st.avatar, innerWidth, innerHeight);
@@ -510,5 +586,6 @@ if (Capacitor.isNativePlatform()) {
   // Geri tuşu oyunda geri götürmez: geri dönüş yok. Uygulamayı arka plana alır.
   CapApp.addListener('backButton', () => CapApp.minimizeApp());
 }
+app.addEventListener('click', (e) => { if (e.target.closest('.btn, .tab, .opt, .sw')) sfx('dokun'); });
 initMusic();
 titleScreen();
