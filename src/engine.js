@@ -1,6 +1,7 @@
 // Oyun akışının kuralları (arayüzden bağımsız): sahne bulma, seçim sonrası hedef,
 // rastgele olaylar ve "akşam" düzeni. Testler de bu dosyayı kullanır.
 import { applyEffect } from './rules.js';
+import { sonsuzSahne, sonsuzSecim } from './sonsuz.js';
 import { TAS } from './story/yarimtas.js';
 import { esyaBul, esyaDeger } from './story/heybe.js';
 
@@ -18,6 +19,7 @@ export const HEYBE_RES = '__heybe_sonuc';
 const HUB_ACTS = 3;
 
 export function getScene(era, st) {
+  if (st.sonsuz && st.scene.startsWith('__y')) return sonsuzSahne(st);
   if (st.scene === HUB) return hubScene(era, st);
   if (st.scene === HUB_RES) return hubResult(era, st);
   if (st.scene === TASS) return tasScene(st);
@@ -119,7 +121,9 @@ function pickEvent(era, st, then, rnd) {
   st.seen = st.seen || [];
   const pool = (era.events || []).filter((e) => !st.seen.includes(e.id) && (!e.when || e.when(st)));
   if (!pool.length) return then;
-  const e = pool[Math.floor(rnd() * pool.length)];
+  // Çağın yan hikâyesi bir an önce karşına çıksın; öbür olaylar arasında kaybolmasın.
+  const yan = pool.find((x) => x.yan);
+  const e = yan && rnd() < 0.65 ? yan : pool[Math.floor(rnd() * pool.length)];
   st.seen.push(e.id);
   st.returnTo = then;
   return e.start;
@@ -136,12 +140,17 @@ function endHub(era, st, rnd) {
 }
 
 // Seçimin etkisini uygular ve bir sonraki sahnenin kimliğini st.scene'e yazar.
-export function applyChoice(era, st, choiceIndex, rnd = Math.random, { free = false } = {}) {
+export function applyChoice(era, st, choiceIndex, rnd = Math.random, { free = false, beceri } = {}) {
   const sc = getScene(era, st);
   const c = sc.choices[choiceIndex];
   if (!free) applyEffect(st, c.effect);
   if (!sc.hub && !sc.ozel) st.history.push({ era: st.era, scene: st.scene, choice: choiceIndex });
   const curBg = sc.bg;
+  if (st.sonsuz) {
+    st.history = [];
+    if (!sonsuzSecim(st, sc, c, { beceri, free })) st.scene = c.to;
+    return c;
+  }
   switch (c.to) {
     case '@tas': {
       const t = TAS[st.era].choices[c.i], soy = soyOf(st);

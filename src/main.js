@@ -11,12 +11,15 @@ import { avatarSVG, avatarThumb, CATEGORIES, DEFAULT_AVATAR, normalizeAvatar, ra
 import { sceneSVG, hands, viewBoxFor } from './art/scenes.js';
 import './art/scenes2.js';
 import { panorama, walker } from './art/scenes3.js';
+import './art/scenes4.js';
+import './art/scenes5.js';
 import { yankiSec, hatiralar } from './story/yankilar.js';
 import { attachOlaylar } from './story/olaylar2.js';
+import { attachYan } from './story/yanhikaye.js';
 import { TAS, SONLAR } from './story/yarimtas.js';
 import { cagEsyalari, esyaBul, esyaSVG, tasSVG } from './story/heybe.js';
 import { beceriBul } from './story/beceriler.js';
-import { beceriOyna } from './beceri.js';
+import { beceriOyna, BEDEN_ISI } from './beceri.js';
 import { gunlukAc, nisanlar, tasPortre, yaziBoyu } from './gunluk.js';
 import { setFx, stopFx } from './fx.js';
 import { sfx, titre, setAmbience, stopAmbience } from './audio/sfx.js';
@@ -35,8 +38,9 @@ import { ERA11 } from './story/cag11.js';
 import { ERA12 } from './story/cag12.js';
 import { ERA13 } from './story/cag13.js';
 import { ERA14 } from './story/cag14.js';
-import { newGame, load, save, wipe, canAfford, applyEffect, snapshot } from './state.js';
+import { newGame, load, save, wipe, yolYukle, yolYaz, canAfford, applyEffect, snapshot } from './state.js';
 import { getScene, applyChoice } from './engine.js';
+import { caglariBagla, sonsuzBaslat, gunTohumu, uyariAl, NIMET } from './sonsuz.js';
 import { initMusic, setEra as musicEra, setMood, musicEnabled, setMusicEnabled, pauseMusic, resumeMusic } from './audio/music.js';
 
 // Yangın, deprem, salgın gibi ağır sahnelerde müzik çekilir (ezgi seyrekleşir, ritim susar).
@@ -51,7 +55,9 @@ function toggleMusic(btn) {
 
 const ERAS = { 1: ERA1, 2: ERA2, 3: ERA3, 4: ERA4, 5: ERA5, 6: ERA6, 7: ERA7, 8: ERA8, 9: ERA9, 10: ERA10, 11: ERA11, 12: ERA12, 13: ERA13, 14: ERA14 };
 attachOlaylar(Object.values(ERAS));
+attachYan(Object.values(ERAS));
 attachNights(Object.values(ERAS));
+caglariBagla(ERAS);
 const app = document.getElementById('app');
 let st = null;
 
@@ -62,7 +68,7 @@ const el = (html) => { const t = document.createElement('template'); t.innerHTML
 
 // ---------- Başlık ----------
 async function titleScreen() {
-  const saved = await load();
+  const saved = await load(), yol = await yolYukle();
   theme(saved?.era || 1);
   const s = el(`<div class="screen title-screen">
     <div class="pano">${panorama()}${walker()}</div>
@@ -70,19 +76,77 @@ async function titleScreen() {
     <h1 class="logo">Çağlar Boyu<em>İnsan</em></h1>
     <p class="subtitle">Taş Devri'nden yarına. Her seçim kalıcı.</p>
     <div class="menu">${saved ? '<button class="btn" data-a="devam">Devam et<small>' + `Çağ ${saved.era} · ${esc(ERAS[saved.era].name)}` + '</small></button>' : ''}
-    <button class="btn ${saved ? 'ghost' : ''}" data-a="yeni">${saved ? 'En baştan başla' : 'Yeni oyun'}</button></div>
+    <button class="btn ${saved ? 'ghost' : ''}" data-a="yeni">${saved ? 'En baştan başla' : 'Yeni oyun'}</button>
+    <button class="btn ghost" data-a="sonsuz">Sonsuz Yol${yol.rekor ? `<small>Rekor: ${yol.rekor} durak</small>` : ''}</button></div>
   </div>`);
   s.addEventListener('click', async (e) => {
     const mb = e.target.closest('.muzik');
     if (mb) return toggleMusic(mb);
     const a = e.target.closest('[data-a]')?.dataset.a;
     if (a === 'devam') { st = saved; st.avatar = normalizeAvatar(st.avatar); st.finished ? endScreen() : startScene(); }
+    if (a === 'sonsuz') yolGiris(saved?.avatar);
     if (a === 'yeni') {
       if (saved) confirmRestart(() => avatarScreen(saved.avatar));
       else avatarScreen(DEFAULT_AVATAR);
     }
   });
   show(s);
+}
+
+// ---------- Sonsuz Yol ----------
+const bugun = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+async function yolGiris(avatar) {
+  const v = await yolYukle(), devam = v.st && !v.st.bitti, g = v.gunluk?.tarih === bugun() ? v.gunluk.dur : 0;
+  theme(5);
+  const s = el(`<div class="screen era-card opening yol-ekran">
+    <div class="era-back">${sceneSVG(`catal-${1 + new Date().getDate() % 7}-${8 + new Date().getDate() % 7}`, avatar || DEFAULT_AVATAR, innerWidth, innerHeight)}</div>
+    <div class="era-text">
+      <h1 class="era-name">Sonsuz Yol</h1>
+      <p class="subtitle">Zaman karışmış. Her çatal başka bir çağa çıkıyor. Enerjin bitene kadar yürü.</p>
+      ${v.rekor ? `<div class="era-meta">Rekorun: ${v.rekor} durak</div>` : ''}
+      <div class="yol-dug">
+        ${devam ? `<button class="btn" data-a="devam">Yola devam et<small>${v.st.sonsuz.dur}. duraktasın</small></button>` : ''}
+        <button class="btn ${devam ? 'ghost' : ''}" data-a="yeni">Yeni yola çık${devam ? '<small>Yarım kalan yol silinir</small>' : ''}</button>
+        <button class="btn ghost" data-a="gun">Bugünün yolu<small>${g ? `Bugünkü en iyin: ${g} durak` : 'Herkese aynı çatal, her gün yenisi'}</small></button>
+        <button class="btn ghost small" data-a="geri">Geri</button>
+      </div>
+    </div></div>`);
+  s.addEventListener('click', async (e) => {
+    const a = e.target.closest('[data-a]')?.dataset.a;
+    if (!a || s.dataset.ok) return;
+    if (a === 'geri') return titleScreen();
+    s.dataset.ok = '1'; stage = null;
+    if (a === 'devam') { st = v.st; st.avatar = normalizeAvatar(st.avatar); return startScene(); }
+    st = newGame(normalizeAvatar(avatar || randomAvatar()));
+    sonsuzBaslat(st, a === 'gun' ? gunTohumu(bugun()) : Math.floor(Math.random() * 2 ** 31), a === 'gun' ? bugun() : '');
+    await save(st); sfx('cag'); startScene();
+  });
+  show(s);
+}
+async function yolSonu() {
+  stage = null; stopFx(); stopAmbience();
+  const s0 = st.sonsuz, v = await yolYukle(), eski = v.rekor || 0, rekor = s0.dur > eski;
+  const gunluk = s0.gunluk ? { tarih: s0.gunluk, dur: Math.max(s0.dur, v.gunluk?.tarih === s0.gunluk ? v.gunluk.dur : 0) } : v.gunluk;
+  await yolYaz({ ...v, st: null, rekor: Math.max(eski, s0.dur), gunluk });
+  const cag = Object.keys(s0.ziyaret).length, max = Math.max(1, ...Object.values(s0.ziyaret));
+  const avatar = st.avatar;
+  const s = el(`<div class="screen era-card game-end">
+    <div class="av-preview">${avatarSVG(avatar, { era: st.era })}</div>
+    <div class="era-text">
+      <div class="era-no">${rekor && eski ? 'YENİ REKOR' : s0.gunluk ? 'BUGÜNÜN YOLU' : 'YOLUN SONU'}</div>
+      <h1 class="era-name">${s0.dur} durak</h1>
+      <div class="era-meta">${cag} ayrı çağdan geçtin.${!rekor ? ` Rekorun ${eski} durak.` : ''} Son durağın: ${esc(ERAS[st.era].name)}.</div>
+      <div class="yol-harita">${Object.keys(ERAS).map((n) => `<i class="${s0.ziyaret[n] ? 'var' : ''}" style="--h:${((s0.ziyaret[n] || 0) / max) * 100}%"><b>${n}</b></i>`).join('')}</div>
+      ${s0.iz.length ? `<div class="hatira"><h2>Yolda kalan izler</h2>${s0.iz.slice(-6).map((t) => `<p>${esc(t)}</p>`).join('')}</div>` : ''}
+      <button class="btn" data-a="tekrar">Yeniden yola çık</button>
+      <button class="btn ghost" data-a="ana">Ana ekran</button>
+    </div></div>`);
+  s.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-a]')?.dataset.a;
+    if (a === 'tekrar') yolGiris(avatar);
+    if (a === 'ana') titleScreen();
+  });
+  st = null; show(s); sfx(rekor ? 'basari' : 'cag');
 }
 
 // ---------- Avatar ----------
@@ -226,6 +290,12 @@ function buildStage() {
 
 function gunluk() {
   stage.querySelector('.menu-btn').classList.remove('yeni');
+  if (st.sonsuz) {
+    return gunlukAc(app, st, ERAS, {
+      yol: NIMET, bastan: () => yolSonu(), anaEkran: () => { stage = null; stopFx(); stopAmbience(); st = null; titleScreen(); },
+      ayarDegisti: () => { if (stage?.isConnected) setAmbience(stage.querySelector('.bg-layer').dataset.bg); },
+    });
+  }
   gunlukAc(app, st, ERAS, {
     bastan: () => (st.sandbox ? leaveSandbox() : confirmRestart(() => avatarScreen(st.avatar))),
     ayarDegisti: () => { if (stage?.isConnected) setAmbience(stage.querySelector('.bg-layer').dataset.bg); },
@@ -234,7 +304,7 @@ function gunluk() {
 
 // Yeni kazanılan nişanları bildirir.
 function nisanBak() {
-  if (st.sandbox) return;
+  if (st.sandbox || st.sonsuz) return;
   const yeni = nisanlar(st).filter((x) => x.var && !(st.nisan || []).includes(x.ad));
   if (!yeni.length) return;
   st.nisan = [...(st.nisan || []), ...yeni.map((x) => x.ad)];
@@ -255,7 +325,7 @@ function hud(prev) {
   const bar = stage.querySelector('.bar i');
   bar.style.transform = `scaleX(${st.enerji / 100})`;
   bar.classList.toggle('low', st.enerji < 25);
-  stage.querySelector('.tag').textContent = `${up(st.yer || era.place)} · GÜN ${st.day}`;
+  stage.querySelector('.tag').textContent = st.sonsuz ? `${up(era.name)} · DURAK ${st.sonsuz.dur}` : `${up(st.yer || era.place)} · GÜN ${st.day}`;
 }
 
 function startScene(prev) {
@@ -263,12 +333,13 @@ function startScene(prev) {
   theme(st.era);
   const sc = getScene(era, st);
   if (!sc || sc.end) {
+    if (st.sonsuz) return yolSonu();
     if (st.sandbox) return sandboxEnd();
     st.finished = true; save(st); return endScreen();
   }
   if (!stage || !stage.isConnected) buildStage();
   setMood(sc.mood === 'dark' || DARK_BG.has(sc.bg) ? 'dark' : 'calm');
-  if (sc.day) st.day = sc.day;
+  if (sc.day && !st.sonsuz) st.day = sc.day;
   if (sc.year) st.yil = sc.year;
   if (sc.currency) st.birim = sc.currency;
   if (sc.place) st.yer = sc.place;
@@ -287,7 +358,8 @@ function startScene(prev) {
     setAmbience(sc.bg);
   }
   const hl = stage.querySelector('.hands-layer');
-  if (hl.dataset.pose !== sc.hands) { hl.innerHTML = hands(sc.hands, st.avatar, st.era); hl.dataset.pose = sc.hands; }
+  const poz = `${sc.hands}|${st.era}`; // Sonsuz Yol'da çağ, dolayısıyla giysi de sahneden sahneye değişir
+  if (hl.dataset.pose !== poz) { hl.innerHTML = hands(sc.hands, st.avatar, st.era); hl.dataset.pose = poz; }
 
   // Yarım Taş taşıyıcısı ya da heybeden çıkan eşya: çerçeveli bir portre olarak gösterilir.
   const kb = stage.querySelector('.kisi'), kk = sc.kisi ? 'k' + st.era : sc.esya ? sc.esya.id : '';
@@ -342,7 +414,7 @@ function showChoices() {
     const box = stage.querySelector('.choices');
     box.innerHTML = '';
     // Dinlenmek işe yarayacaksa (yalnızca enerji eksikse) dinlen; para ya da koşul eksikse kilitlenme: vazgeç ve yoluna devam et.
-    const restHelps = sc.choices.some((c) => (!c.show || c.show(st)) && (!c.req || c.req(st)) && canAfford({ ...st, enerji: 100 }, c.cost));
+    const restHelps = sc.choices.some((c) => (!c.show || c.show(st)) && (!c.req || c.req(st)) && canAfford({ ...st, enerji: 100 }, c.cost)) && !st.sonsuz;
     if (restHelps) {
       const b = el(`<button class="choice"><span>${REST.text}</span><span class="cost">+30 enerji</span></button>`);
       b.addEventListener('click', async () => { const prev = { para: st.para, enerji: st.enerji }; applyEffect(st, REST.effect); await save(st); hud(prev); showChoices(); });
@@ -365,10 +437,10 @@ function showChoices() {
     if (c.show && !c.show(st)) return;
     const reqOk = !c.req || c.req(st);
     const ok = canAfford(st, c.cost) && reqOk;
-    const bec = beceriBul(st.era, st.scene, c.text);
+    const bec = c.bec || beceriBul(st.era, st.scene, c.text);
     const info = !reqOk ? c.reqText || 'Koşul sağlanmadı' : c.info || costText(c.cost);
     const b = el(`<button class="choice ${ok ? '' : 'locked'}${c.night || c.heybe ? ' night' : ''}" style="animation-delay:${i * 0.08}s">
-      <span>${c.night ? '<i class="star">✦</i>' : ''}${esc(c.text)}${bec ? '<small class="bec">beceri</small>' : ''}</span>${info ? `<span class="cost">${ok ? '' : '🔒 '}${esc(info)}</span>` : ''}</button>`);
+      <span>${c.night ? '<i class="star">✦</i>' : ''}${esc(c.text)}${bec ? '<small class="bec">beceri</small>' : ''}${c.acik ? `<small class="acik">${fmt(c.acik)}</small>` : ''}</span>${info ? `<span class="cost">${ok ? '' : '🔒 '}${esc(info)}</span>` : ''}</button>`);
     b.addEventListener('click', () => {
       if (!ok) { sfx('kilit'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); return; }
       if (box.classList.contains('done')) return;
@@ -391,13 +463,16 @@ async function choose(i, opts = {}) {
   applyChoice(era, st, i, Math.random, opts);
   if (opts.beceri) {
     st.ustalik = (st.ustalik || 0) + 1;
-    applyEffect(st, opts.tur === 'vur' || opts.tur === 'denge' ? { beden: 1, enerji: 5 } : { akil: 1, enerji: 5 });
+    applyEffect(st, BEDEN_ISI.has(opts.tur) ? { beden: 1, enerji: 5 } : { akil: 1, enerji: 5 });
   }
   nisanBak();
   await save(st); // checkpoint
-  if (opts.beceri) toast('Ustalık: +5 enerji', opts.tur === 'vur' || opts.tur === 'denge' ? 'beden' : 'akil');
+  const uyari = st.sonsuz && uyariAl(st);
+  if (uyari) { toast(uyari, 'nisan'); titre([15, 40, 15]); }
+  else if (st.sonsuz && sc.choices[i].to === '@yol') toast(`${ERAS[st.era].name} · ${ERAS[st.era].year}`);
+  else if (opts.beceri) toast('Ustalık: +5 enerji', BEDEN_ISI.has(opts.tur) ? 'beden' : 'akil');
   else if (sc.kisi && sc.choices.length > 1) toast((st.soy.sec[st.era] !== undefined && TAS[st.era].choices[i].bag >= 2) ? 'Bağ güçlendi' : 'Taş bunu hatırlayacak', 'tas');
-  else if (!sc.hub && sc.choices.filter((x) => !x.show || x.show(st)).length > 1) {
+  else if (!sc.hub && !st.sonsuz && sc.choices.filter((x) => !x.show || x.show(st)).length > 1) {
     const a = eff.akil || 0, b = eff.beden || 0;
     if (a > b) { toast('Aklın iz bıraktı', 'akil'); sfx('akil'); } else if (b > a) { toast('Bedenin iz bıraktı', 'beden'); sfx('beden'); } else toast('Seçimin kaydedildi');
   }

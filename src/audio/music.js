@@ -465,6 +465,7 @@ class Player {
 const S = { c: null, g: null, cur: null, timer: 0, enabled: true, era: 1, mood: 'calm', ready: false };
 const LOOK = 0.6;
 
+const KAZANC = { 7: 1.65 }; // ölçülen ses yüksekliğine göre çağlar arası denge
 function profile(era) { return PROFILES[era] || PROFILES[1]; }
 
 function tick() {
@@ -492,7 +493,7 @@ function startEra(era, delay = 0.15) {
   const bus = makeBus(S.c, S.g);
   const player = new Player(S.c, prof, bus);
   const now = S.c.currentTime;
-  for (const [n, v] of [[bus.dry, 1], [bus.wet, prof.wet ?? 0.4]]) {
+  for (const [n, v] of [[bus.dry, KAZANC[S.era] ?? 1], [bus.wet, (prof.wet ?? 0.4) * (KAZANC[S.era] ?? 1)]]) {
     n.gain.setValueAtTime(0, now);
     n.gain.linearRampToValueAtTime(v, now + delay + 2.5);
   }
@@ -582,7 +583,7 @@ export async function renderOffline(era, seconds = 40, mood = 'calm', sr = 44100
   let prof = profile(era);
   if (only) { prof = { ...prof }; for (const k of ['drone', 'pad', 'bass', 'harm', 'lead', 'perc', 'accent']) if (k !== only) delete prof[k]; }
   const bus = makeBus(c, g);
-  bus.dry.gain.value = 1; bus.wet.gain.value = prof.wet ?? 0.4;
+  bus.dry.gain.value = KAZANC[era] ?? 1; bus.wet.gain.value = (prof.wet ?? 0.4) * (KAZANC[era] ?? 1);
   const pl = new Player(c, prof, bus);
   for (let t = 0.1; t < seconds - 0.5; t += pl.barDur) pl.scheduleBar(t, mood);
   return c.startRendering();

@@ -28,6 +28,10 @@ Linki telefonda aç, dosyayı indir ve kur. İlk kurulumda telefon "bilinmeyen k
 - **Ek olaylar** (`src/story/olaylar2.js`) ve **Günlük** (`src/gunluk.js`): tarih notları `src/story/gercekler.js` içindedir; yalnızca yerleşik bilgiler yazılır.
 - **Test:** `npm test` oyunu 400 kez baştan sona oynar. APK, bu test geçmeden üretilmez.
 
+- **Yan hikâyeler** (`src/story/yanhikaye.js`): her çağda dallanan, birkaç sahnelik bağımsız bir hikâye. Sonuçları günlükte ve sonraki çağların rüyalarında görünür.
+- **Sonsuz Yol** (`src/sonsuz.js`, `src/story/karsilasmalar.js`, `src/art/scenes5.js`): enerji bitene kadar süren ayrı kip. Kaydı asıl yolculuktan ayrıdır. "Bugünün yolu" tarihten üretilir.
+- **Beceri zorluğu**: Günlük > Ayarlar altında Kolay, Normal, Zor.
+
 ## Oyunun sonu
 14. çağ bitince "Yolculuk tamamlandı" ekranı açılır: her çağdaki akıl/beden izi gösterilir.
 "Ya diğerini seçseydin?" ile herhangi bir çağın başına dönülüp farklı kararlar denenebilir;

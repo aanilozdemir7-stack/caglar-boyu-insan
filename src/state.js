@@ -47,7 +47,17 @@ export function snapshot(st) {
   return JSON.parse(JSON.stringify(rest));
 }
 
+// Sonsuz Yol'un kaydı ayrıdır: asıl yolculuğa hiç dokunmaz.
+const YOL = 'sonsuz_v1';
+export async function yolYukle() {
+  try { const { value } = await Preferences.get({ key: YOL }); return value ? JSON.parse(value) : {}; } catch { return {}; }
+}
+export async function yolYaz(v) {
+  try { await Preferences.set({ key: YOL, value: JSON.stringify(v) }); localStorage.setItem('sonsuz_rekor', String(v.rekor || 0)); } catch { /* yok say */ }
+}
+
 export async function save(st) {
+  if (st?.sonsuz) { const v = await yolYukle(); return yolYaz({ ...v, st }); }
   if (st && st.sandbox) return; // "Ya diğerini seçseydin" denemeleri asıl kaydı bozmaz
   try {
     await Preferences.set({ key: KEY, value: JSON.stringify(st) });

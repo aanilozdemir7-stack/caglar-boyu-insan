@@ -1,13 +1,13 @@
 {
   "name": "caglar-boyu-insan",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.4.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node test/hikaye.mjs"
+    "test": "node test/hikaye.mjs && node test/sonsuz.mjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.2",

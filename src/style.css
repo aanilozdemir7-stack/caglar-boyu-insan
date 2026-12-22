@@ -418,3 +418,18 @@ html { font-variant-numeric: lining-nums; }
 @media (orientation: portrait) and (max-height: 720px) { .choice { padding: 8px 12px; min-height: 44px; font-size: 16px; } .choices { gap: 6px; } .stage.choosing .text { bottom: 45%; } }
 .stage.kalabalik .text { bottom: auto; top: calc(var(--sat) + 26vh); }
 @media (orientation: landscape) { .stage.kalabalik .choice { padding: 7px 8px; font-size: 14px; } .stage.kalabalik .text { top: 34vh; } }
+
+/* ---- 0.4: yeni beceri oyunları ---- */
+.b-paz { width: 100%; padding: 6px 10px 12px; } .b-paz svg { height: 118px; display: block; margin: 0 auto; transition: transform .45s, opacity .45s; } .p-git .b-paz svg { transform: translateX(70%); opacity: 0; } .p-fiyat b { font: 800 34px/1 var(--baslik); color: var(--vurgu); margin-right: 8px; } .p-fiyat small { font-size: 15px; color: var(--krem); }
+.p-dug { display: flex; gap: 10px; margin-top: 10px; } .p-dug button { flex: 1; min-height: 52px; border-radius: 12px; border: 2px solid rgba(255, 255, 255, .28); background: rgba(255, 255, 255, .07); color: #fff6e4; font-size: 17px; font-weight: 800; } .p-dug button:active { transform: translateY(2px); } .p-dug [data-p=al] { border-color: var(--vurgu); color: var(--vurgu); }
+.r-orta { transform-origin: 150px 105px; } .r-ok { animation: rok .26s ease; } .r-no { animation: rno .26s ease; } @keyframes rok { 40% { transform: scale(1.22); fill-opacity: .85; } } @keyframes rno { 40% { transform: scale(.9); stroke: #c9533a; } }
+.b-ara { position: relative; width: 100%; height: min(250px, 58vh); border-radius: 14px; overflow: hidden; background: radial-gradient(circle at 30% 20%, #1b1626, #08060d); touch-action: none; } .b-ara i { position: absolute; pointer-events: none; }
+.a-isik { width: calc(var(--b) * 2); height: calc(var(--b) * 2); margin: calc(var(--b) * -1) 0 0 calc(var(--b) * -1); border-radius: 50%; background: radial-gradient(circle, hsl(var(--r) 95% 78%), hsl(var(--r) 85% 55% / .5) 34%, transparent 70%); } .a-sure { left: 0; right: 0; bottom: 0; height: 5px; background: var(--vurgu); transform-origin: left; } .a-bulundu { width: 18px; height: 18px; margin: -9px; transform: rotate(45deg); background: var(--vurgu); box-shadow: 0 0 16px var(--vurgu); }
+.g-yan { margin: 0; padding: 9px 0; border-top: 1px solid rgba(255, 255, 255, .1); } .g-yazi { flex-wrap: wrap; gap: 8px; } h3 > small { font-weight: 500; }
+/* ---- Sonsuz Yol ---- */
+.yol-dug { display: flex; flex-direction: column; align-items: center; gap: 11px; margin-top: 20px; } .yol-dug .btn:not(.small) { min-width: 270px; }
+.yol-harita { display: flex; align-items: flex-end; gap: 4px; height: 92px; margin: 16px auto 6px; width: min(100%, 340px); } .yol-harita i { flex: 1; height: calc(var(--h) * .68 + 22px); min-height: 22px; border-radius: 6px 6px 3px 3px; background: rgba(255, 255, 255, .1); display: flex; align-items: flex-end; justify-content: center; font-style: normal; } .yol-harita b { font-size: 12px; line-height: 22px; opacity: .55; } .yol-harita .var { background: var(--vurgu); color: #1d120a; } .yol-harita .var b { opacity: 1; }
+.choice .acik { display: block; font-weight: 500; font-size: 14.5px; line-height: 1.25; opacity: .9; margin-top: 2px; } .choice .acik em { font-style: normal; font-weight: 800; color: var(--vurgu); }
+.g-ana { margin-top: 24px; } .menu { gap: 10px; }
+
+@media (orientation: landscape) and (max-height: 560px) { .yol-ekran .era-text { max-width: 88vw; } .yol-ekran .subtitle { text-align: left; } .yol-dug { display: grid; grid-template-columns: auto auto auto; gap: 10px; margin-top: 14px; } .yol-dug .btn:not(.small) { min-width: 0; padding: 10px 18px; } .yol-dug .small { justify-self: start; } }

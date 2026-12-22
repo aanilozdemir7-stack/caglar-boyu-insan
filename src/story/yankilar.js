@@ -59,6 +59,24 @@ export const YANKILAR = [
   [13, 'organize', 'Karanlıkta eller birbirini buluyor. Zincirin ilk halkası *sensin*.', 'Deprem gecesi insanları topladın.'],
   [13, 'dinleme', 'Herkes susuyor. Taşların altından bir *ses* geliyor. Onu ilk sen duyuyorsun.', 'Enkazda sesleri dinledin.'],
   [13, 'aylin_sir', 'Aylin başını kaldırıyor. "Bunca zaman," diyor, "*yalnız* mıydın?"', 'Aylin\'e gerçeği söyledin.'],
+  // Yan hikâyelerin izleri
+  [1, 'yan1_sira', 'Bir pınarın başında uzun bir *sıra* var. Kimse itişmiyor. Sıranın sonu görünmüyor.', 'Pınarda sıra beklemeyi başlattın.'],
+  [1, 'yan1_isaret', 'Bir kayada bir tilki ile bir turna *konuşuyor*. Dilleri ayrı, gülüşleri aynı.', 'İki kabilenin işaretini aynı kayaya kazıdın.'],
+  [2, 'yan2_duvar', 'Bembeyaz bir duvarın önünde küçük bir kız sana fırçasını *uzatıyor*. Hiç konuşmuyor.', 'Sessiz kıza bir duvar verdirdin.'],
+  [3, 'yan3_hata', 'Boş bir masa. Üstünde kuru bir kamış kalem. Sahibi hâlâ *yürüyor*.', 'Suçsuz bir kâtibi suçladın.'],
+  [3, 'yan3_adalet', 'Kırık bir tablet parçası avucunda *ısınıyor*. Şimat uzaktan başını eğiyor.', 'Şimat\'ı sahte borçtan kurtardın.'],
+  [4, 'yan4_deniz', 'Bir çocuk kıyıya doğru koşuyor. Ayakları suya *değince* büyüyor.', 'Rehin bir çocuğu denizine kavuşturdun.'],
+  [4, 'yan4_midye', 'Bir midyeyi kulağına götürüyorsun. İçinde bir çocuk *gülüyor*.', 'Tarhu\'ya denizden bir parça verdin.'],
+  [5, 'yan5_yedi', 'Keçi derisinden bir kanat başının üstünden geçiyor. Yedi adım, sonra yetmiş, sonra *bulutlar*.', 'Aršu\'nun yedi adımlık uçuşunu gördün.'],
+  [6, 'yan6_philon', 'Bir rafta ince bir tomar *parlıyor*. Üstünde sahibinin kendi adı var.', 'Philon\'a kendi adıyla yazdırdın.'],
+  [7, 'yan7_alkis', 'Otuz bin kişi aynı anda *alkışlıyor*. Yaşlı bir at kulağını dikiyor.', 'Polydoros\'un son yarışında yanındaydın.'],
+  [8, 'yan8_tam', 'Bir ney başlıyor. Yarısında duracak sanıyorsun. *Durmuyor*.', 'Yarım kalmış bir besteyi tamamladın.'],
+  [8, 'yan8_bekle', 'Bir ney başlıyor, ortasında *susuyor*. Sen de nefesini tutuyorsun.', 'Bir besteyi yarım bıraktın.'],
+  [9, 'yan9_dizgici9', 'Kurşun elifler uyuyan bir çocuğun yastığının altında *ışıldıyor*.', 'Harfleri çalan çocuğa bir meslek verdin.'],
+  [10, 'yan10_okul10', 'Bacanın dibinde on dört çocuk aynı harfi *okuyor*. Sonra on dört bin.', 'Fabrikada çocuklar için ders başlattın.'],
+  [11, 'yan11_kitaplik', 'Bir eşek köprüden geçiyor. Sırtında *dünyalar* var.', 'Köylere eşekle kitap taşıdın.'],
+  [12, 'yan12_cati', 'Altmış güvercin aynı anda dönüyor. Gökyüzüne bir *cümle* yazıyorlar.', 'Güvercinlere çatıda yer buldun.'],
+  [13, 'yan13_dinledi', '"Hangi balık yüzmez?" diye soruyor bir ses. Sen de *biliyorsun* artık.', 'Derya\'nın kutusunu açmasına yardım ettin.'],
 ];
 
 // Yeni çağa girerken gösterilecek en fazla iki yankı: biri en eski, biri yakın geçmişten.

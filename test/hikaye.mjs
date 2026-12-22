@@ -3,7 +3,7 @@
 const R = new URL('../src/', import.meta.url).href;
 const { attachNights } = await import(R+'story/geceler.js'); const eng=await import(R+'engine.js'); const rules=await import(R+'rules.js'); const y=await import(R+'story/yankilar.js');
 const ER={}; for(let i=1;i<=14;i++) ER[i]=(await import(R+`story/cag${i}.js`))['ERA'+i];
-const o2=await import(R+'story/olaylar2.js'), T=await import(R+'story/yarimtas.js'), B=await import(R+'story/beceriler.js'), H=await import(R+'story/heybe.js'); o2.attachOlaylar(Object.values(ER)); attachNights(Object.values(ER));
+const o2=await import(R+'story/olaylar2.js'), T=await import(R+'story/yarimtas.js'), B=await import(R+'story/beceriler.js'), H=await import(R+'story/heybe.js'); const Y=await import(R+'story/yanhikaye.js'); o2.attachOlaylar(Object.values(ER)); Y.attachYan(Object.values(ER)); const yg=new Set(); let yanSay=0, yanCag={}; attachNights(Object.values(ER));
 let bad=new Set(); const bh=new Set(), ev=new Set(), bags=[], tasSay=[], esya=new Set();
 for(const k of Object.keys(B.BECERI)){const [e,sc,t]=k.split('|'); const c=ER[e].scenes[sc]?.choices?.filter(c=>c.text.startsWith(t)); if(!c||c.length!==1) bad.add('beceri eşleşmiyor '+k);}
 let dreams=0, uniq=new Set(), empt=0, seenBg=new Set();
@@ -15,11 +15,12 @@ for(let run=0;run<400;run++){
    if(++n>600){bad.add(`döngü ${e}:${st.scene}`);break;}
    const vis=sc.choices.map((c,i)=>[c,i]).filter(([c])=>!c.show||c.show(st)); const ok=vis.filter(([c])=>(!c.req||c.req(st))&&rules.canAfford(st,c.cost));
    if(!ok.length){ const h=vis.some(([c])=>(!c.req||c.req(st))&&rules.canAfford({...st,enerji:100},c.cost)); if(h){rules.applyEffect(st,{enerji:30});continue;} eng.applyChoice(ER[e],st,vis[0][1],Math.random,{free:true}); continue; }
-   if(st.scene.startsWith('x_')) ev.add(st.scene); const pk=ok[Math.floor(Math.random()*ok.length)]; if(B.beceriBul(e,st.scene,pk[0].text)) bh.add(e+st.scene+pk[0].text); if(sc.esya) esya.add(sc.esya.id); if(!sc.bg) bad.add('bg yok '+e+st.scene);
+   if(st.scene==='y_bas'){yanSay++;yanCag[e]=(yanCag[e]||0)+1;} if(/^y_/.test(st.scene)) yg.add(e+st.scene); if(st.scene.startsWith('x_')) ev.add(st.scene); const pk=ok[Math.floor(Math.random()*ok.length)]; if(B.beceriBul(e,st.scene,pk[0].text)) bh.add(e+st.scene+pk[0].text); if(sc.esya) esya.add(sc.esya.id); if(!sc.bg) bad.add('bg yok '+e+st.scene);
    eng.applyChoice(ER[e],st,pk[1]); } } bags.push(st.soy.bag); tasSay.push(Object.keys(st.soy.sec).length); }
 const hep=Object.entries(o2.OLAYLAR2).flatMap(([e,l])=>l.map(x=>'x_'+x[0])); console.log('görülmeyen olay:',hep.filter(x=>!ev.has(x))); console.log('beceri', bh.size,'/',Object.keys(B.BECERI).length,'| taş sahnesi min',Math.min(...tasSay),'| bağ',Math.min(...bags),Math.max(...bags),'| eşya görülen',esya.size); const ids=hep.length; console.log('aynı kimlik',ids-new Set(hep).size);
 console.log('hata:',[...bad]); console.log({dreams,empt,benzersizYanki:uniq.size,toplam:y.YANKILAR.length,arkaPlan:seenBg.size});
 
+const ySon=Object.entries(Y.YAN).flatMap(([e,v])=>[...Object.keys(v.d).map(k=>e+'y_'+k),...Object.keys(v.son).map(k=>e+'y_son_'+k)]); console.log('yan hikâye / oyun:',(yanSay/400).toFixed(1),yanCag,'görülmeyen:',ySon.filter(x=>!yg.has(x))); for (const x of ySon) if(!yg.has(x)) bad.add('görülmeyen yan sahne '+x);
 for (const x of hep) if (!ev.has(x)) bad.add('hiç görünmeyen olay ' + x);
 if (Math.min(...tasSay) < 14) bad.add('Yarım Taş sahnesi atlanıyor');
 if (bh.size !== Object.keys(B.BECERI).length) bad.add('ulaşılamayan beceri');

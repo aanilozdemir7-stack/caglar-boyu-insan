@@ -1,9 +1,9 @@
 // Sahnelerin havası: ışık tozu, kıvılcım, kar, yaprak, ateşböceği, kül. Hafif bir canvas katmanı.
 const MAP = {
-  kor: ['gece_ates', 'ziyafet', 'gobekli_gece', 'gece_dam', 'gece_dam_kisi', 'gordion_soylen', 'atolye', 'demir_fabrika', 'yuksek_firin', 'urartu_atolye', 'darphane'],
+  kor: ['gece_ates', 'ziyafet', 'gobekli_gece', 'gece_dam', 'gece_dam_kisi', 'gordion_soylen', 'atolye', 'demir_fabrika', 'yuksek_firin', 'urartu_atolye', 'darphane', 'ucates', 'konak'],
   kul: ['yangin_sehir', 'ahsap_yangin', 'veba', 'deprem_gece', 'kosedag'],
   kar: ['kis'],
-  bocek: ['karanlik', 'lale_gece', 'gece_karum', 'dar_yol', 'korfez_gece', 'gaz_lamba', 'tutulma'],
+  bocek: ['karanlik', 'lale_gece', 'gece_karum', 'dar_yol', 'korfez_gece', 'gaz_lamba', 'tutulma', 'catal', 'catlak'],
   yaprak: ['sadabad', 'cay_bahce', 'kampus', 'karacadag', 'dere', 'asklepion', 'amasya', 'tapinak_efes', 'celtik_tarla'],
   yok: ['firtina', 'firtina_deniz', 'nehir_tasma', 'dalis', 'ayna'],
 };
@@ -57,7 +57,7 @@ export function setFx(canvas, bg) {
   W = innerWidth; H = innerHeight;
   const dpr = Math.min(1.5, devicePixelRatio || 1);
   cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const t = TYPE[bg] || 'toz';
+  const t = TYPE[bg.split('-')[0]] || 'toz';
   cancelAnimationFrame(raf);
   if (t === 'yok' || still.matches) return;
   cfg = CFG[t]; sprite = makeSprite(cfg.c);

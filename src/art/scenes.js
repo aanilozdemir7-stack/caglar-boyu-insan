@@ -1008,7 +1008,7 @@ export const FOCUS = {
 };
 
 export function viewBoxFor(key, w, h) {
-  const [fx, fy, ph] = FOCUS[key] || [500, 560, 860];
+  const [fx, fy, ph] = FOCUS[key.split('-')[0]] || [500, 560, 860];
   const a = w / h;
   let vw, vh;
   if (a < 1) { vh = Math.min(1000, ph); vw = vh * a; if (vw > 1000) { vw = 1000; vh = vw / a; } }
@@ -1021,11 +1021,12 @@ export function viewBoxFor(key, w, h) {
 }
 
 export function sceneSVG(key, av, w = 1000, h = 1000) {
-  const fn = SCENES[key] || SCENES.gece_ates;
+  const [ad, ...arg] = key.split('-'); // 'catal-7-12' gibi anahtarlar sahneye sayı taşır (Sonsuz Yol)
+  const fn = SCENES[ad] || SCENES.gece_ates;
   const vb = viewBoxFor(key, w, h);
   const [vx, vy, vw, vh] = vb.split(' ').map(Number);
   VIEW = { x: vx, y: vy, w: vw, h: vh };
   PLACED = [];
   KEY = key;
-  return `<svg class="bg" data-key="${key}" viewBox="${vb}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${(() => { try { return release(volume(fn(av), ++gid)); } finally { VIEW = { x: 0, y: 0, w: 1000, h: 1000 }; } })()}</svg>`;
+  return `<svg class="bg" data-key="${key}" viewBox="${vb}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${(() => { try { return release(volume(fn(av, arg.map(Number)), ++gid)); } finally { VIEW = { x: 0, y: 0, w: 1000, h: 1000 }; } })()}</svg>`;
 }

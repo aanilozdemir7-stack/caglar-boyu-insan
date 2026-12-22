@@ -23,7 +23,7 @@ export function ridge(y, amp, seed, fill, { rough = 0.25, x0 = -10, x1 = 1010, b
 }
 
 // Kuru taş duvar (sütunların arasındaki çevre duvarı)
-function drywall(x0, x1, y, h, seed, c, lit = '#ffb464', litOp = 0) {
+export function drywall(x0, x1, y, h, seed, c, lit = '#ffb464', litOp = 0) {
   const r = rnd(seed); let s = `<rect x="${x0}" y="${y}" width="${x1 - x0}" height="${h}" fill="${shade(c, -0.55)}" data-flat="1"/>`;
   const rows = Math.max(2, Math.round(h / 17));
   for (let j = 0; j < rows; j++) {
@@ -39,7 +39,7 @@ function drywall(x0, x1, y, h, seed, c, lit = '#ffb464', litOp = 0) {
 }
 
 // Yapraklı ağaç: ışık alan öbekler
-function tree(x, y, s, c, trunk = '#3a2a1e', seed = 1) {
+export function tree(x, y, s, c, trunk = '#3a2a1e', seed = 1) {
   const r = rnd(seed); let a = '', b = '';
   for (let i = 0; i < 15; i++) {
     const t = r() * 6.28, k = Math.sqrt(r()), cx = Math.cos(t) * 62 * k, cy = -150 + Math.sin(t) * 46 * k, R = 24 + r() * 18;
@@ -88,15 +88,15 @@ export const KISI = {
   kaya: { ...DEFAULT_AVATAR, skin: 6, face: 'koseli', hair: 'daginik', hairColor: 8, beard: 'uzun', brows: 'kalin', nose: 'genis', mouth: 'duz' },
   kartal: { ...DEFAULT_AVATAR, skin: 5, face: 'koseli', hair: 'uzun', hairColor: 0, brows: 'catik', nose: 'kemerli', mouth: 'ciddi', paint: 'okra', jewel: 'tuy', mark: 'yara' },
 };
-function bust(x, y, s, av, flip = false, era = 1) {
+export function bust(x, y, s, av, flip = false, era = 1) {
   return `<g class="a-breath"><g transform="translate(${x - 100 * s * (flip ? -1 : 1)} ${y - 222 * s}) scale(${flip ? -s : s} ${s})">${protect(avatarParts({ ...DEFAULT_AVATAR, ...av }, era))}</g></g>`;
 }
 
-const crackle = (x, y, w, h, n, seed, c) => { const r = rnd(seed); let d = ''; for (let i = 0; i < n; i++) { let X = x + r() * w, Y = y + r() * h; d += `M${f(X)} ${f(Y)}`; for (let k = 0; k < 3; k++) { X += (r() - 0.5) * 22; Y += 6 + r() * 14; d += ` L${f(X)} ${f(Y)}`; } } return `<path d="${d}" fill="none" stroke="${c}" stroke-width="2.2" opacity=".6"/>`; };
+export const crackle = (x, y, w, h, n, seed, c) => { const r = rnd(seed); let d = ''; for (let i = 0; i < n; i++) { let X = x + r() * w, Y = y + r() * h; d += `M${f(X)} ${f(Y)}`; for (let k = 0; k < 3; k++) { X += (r() - 0.5) * 22; Y += 6 + r() * 14; d += ` L${f(X)} ${f(Y)}`; } } return `<path d="${d}" fill="none" stroke="${c}" stroke-width="2.2" opacity=".6"/>`; };
 
-const moon = (x, y, r) => `${light(x, y, r * 5, '#cfd8ff', 0.3)}<circle cx="${x}" cy="${y}" r="${r}" fill="#f4edd2"/><g fill="#d8cfae" opacity=".7"><circle cx="${x - r * 0.3}" cy="${y - r * 0.2}" r="${r * 0.2}"/><circle cx="${x + r * 0.34}" cy="${y + r * 0.3}" r="${r * 0.14}"/><circle cx="${x + r * 0.1}" cy="${y - r * 0.5}" r="${r * 0.1}"/></g>`;
+export const moon = (x, y, r) => `${light(x, y, r * 5, '#cfd8ff', 0.3)}<circle cx="${x}" cy="${y}" r="${r}" fill="#f4edd2"/><g fill="#d8cfae" opacity=".7"><circle cx="${x - r * 0.3}" cy="${y - r * 0.2}" r="${r * 0.2}"/><circle cx="${x + r * 0.34}" cy="${y + r * 0.3}" r="${r * 0.14}"/><circle cx="${x + r * 0.1}" cy="${y - r * 0.5}" r="${r * 0.1}"/></g>`;
 
-function galaxy(seed = 4) {
+export function galaxy(seed = 4) {
   const r = rnd(seed); let s = '';
   for (let i = 0; i < 150; i++) { const t = r(), x = 200 + t * 640 + (r() - 0.5) * 120, y = 330 - t * 330 + (r() - 0.5) * 110; s += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(0.5 + r() * 1.3)}"/>`; }
   return `<path d="M120 420 Q420 250 760 -40 L920 -40 Q600 260 220 470Z" fill="#8f86d8" opacity=".12" data-flat="1"/><path d="M200 400 Q460 230 790 -40 L850 -40 Q560 230 260 420Z" fill="#d8c8f0" opacity=".1" data-flat="1"/><g fill="#efe8ff" opacity=".75" data-flat="1">${s}</g>`;
@@ -276,10 +276,10 @@ FOCUS.sutun_gunduz = FOCUS.toplanma = [500, 470, 1000];
 void viewBand;
 
 // ---------- Boş kalan sahnelere eşya ve ışık ----------
-const add = (k, extra) => { const old = SCENES[k]; if (old) SCENES[k] = (av) => old(av) + extra(); };
+export const add = (k, extra) => { const old = SCENES[k]; if (old) SCENES[k] = (av) => old(av) + extra(); };
 const O = '#2b1b16';
-const beam = (x, y, w, h, dx, op = 0.16) => `<path d="M${x} ${y} h${w} l${dx + w * 0.7} ${h} h${-w * 2.2}Z" fill="#fff0c8" opacity="${op}" data-flat="1"/>`;
-function shelf(x, y, w, kind, seed = 1) {
+export const beam = (x, y, w, h, dx, op = 0.16) => `<path d="M${x} ${y} h${w} l${dx + w * 0.7} ${h} h${-w * 2.2}Z" fill="#fff0c8" opacity="${op}" data-flat="1"/>`;
+export function shelf(x, y, w, kind, seed = 1) {
   const r = rnd(seed); let s = '', X = x + 8;
   while (X < x + w - 22) {
     const t = r(), c = kind === 'kitap' ? ['#8a3a2e', '#2f5a6a', '#6a7a3a', '#a8803a', '#5a3a5a'][Math.floor(r() * 5)] : ['#b5753a', '#a8583a', '#8a7a5a', '#c89a4a'][Math.floor(r() * 4)];
@@ -288,9 +288,9 @@ function shelf(x, y, w, kind, seed = 1) {
   }
   return `<path d="M${x} ${y + 12} h${w} v10 h${-w}Z" fill="#000" opacity=".22" data-flat="1"/>${s}<rect x="${x}" y="${y}" width="${w}" height="12" fill="#6b4529" stroke="${O}" stroke-width="2.5"/>`;
 }
-const lamp = (x, y, len, c = '#c79a3e') => `<path d="M${x} ${y} v${len}" stroke="${O}" stroke-width="3"/>${light(x, y + len + 24, 170, '#ffc46a', 0.5, 'a-glow')}<path d="M${x - 24} ${y + len + 20} Q${x} ${y + len - 22} ${x + 24} ${y + len + 20}Z" fill="${c}" stroke="${O}" stroke-width="3"/><ellipse cx="${x}" cy="${y + len + 24}" rx="13" ry="9" fill="#fff2b8" data-flat="1"/>`;
-const frame = (x, y, w, h, inner, c = '#7a5030') => `<rect x="${x + 5}" y="${y + 8}" width="${w}" height="${h}" fill="#000" opacity=".22" data-flat="1"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}" stroke="${O}" stroke-width="3"/><rect x="${x + 9}" y="${y + 9}" width="${w - 18}" height="${h - 18}" fill="#f6ecd2"/><g transform="translate(${x + w / 2} ${y + h / 2})">${inner}</g>`;
-const clock = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#7a5030" stroke="${O}" stroke-width="3"/><circle cx="${x}" cy="${y}" r="${r * 0.8}" fill="#f8f0dc" data-flat="1"/><path d="M${x} ${y} v${-r * 0.55} M${x} ${y} l${r * 0.4} ${r * 0.2}" stroke="${O}" stroke-width="4" stroke-linecap="round"/>`;
+export const lamp = (x, y, len, c = '#c79a3e') => `<path d="M${x} ${y} v${len}" stroke="${O}" stroke-width="3"/>${light(x, y + len + 24, 170, '#ffc46a', 0.5, 'a-glow')}<path d="M${x - 24} ${y + len + 20} Q${x} ${y + len - 22} ${x + 24} ${y + len + 20}Z" fill="${c}" stroke="${O}" stroke-width="3"/><ellipse cx="${x}" cy="${y + len + 24}" rx="13" ry="9" fill="#fff2b8" data-flat="1"/>`;
+export const frame = (x, y, w, h, inner, c = '#7a5030') => `<rect x="${x + 5}" y="${y + 8}" width="${w}" height="${h}" fill="#000" opacity=".22" data-flat="1"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}" stroke="${O}" stroke-width="3"/><rect x="${x + 9}" y="${y + 9}" width="${w - 18}" height="${h - 18}" fill="#f6ecd2"/><g transform="translate(${x + w / 2} ${y + h / 2})">${inner}</g>`;
+export const clock = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#7a5030" stroke="${O}" stroke-width="3"/><circle cx="${x}" cy="${y}" r="${r * 0.8}" fill="#f8f0dc" data-flat="1"/><path d="M${x} ${y} v${-r * 0.55} M${x} ${y} l${r * 0.4} ${r * 0.2}" stroke="${O}" stroke-width="4" stroke-linecap="round"/>`;
 
 add('arsiv', () => `${beam(470, 170, 110, 520, -60)}${lamp(640, 160, 190)}${person(640, 800, 1.35, { tarz: 'uzun', cloth: '#3f6f8a', skin: '#b07548', flip: true })}<path d="M610 684 h34 v26 h-34Z" fill="#c9a878" stroke="${O}" stroke-width="3"/>`);
 add('kahvehane', () => `${beam(310, 200, 90, 440, 60)}${shelf(330, 400, 230, 'kap', 12)}${shelf(330, 500, 230, 'kap', 17)}${lamp(610, 190, 90)}${lamp(440, 190, 50)}<g fill="none" stroke="#efe8dc" stroke-width="5" opacity=".5" stroke-linecap="round">${[440, 560].map((x, i) => `<path class="a-smoke" style="animation-delay:-${i * 1.7}s" d="M${x} 610 q-10 -14 0 -26 q10 -12 0 -26"/>`).join('')}</g>`);
