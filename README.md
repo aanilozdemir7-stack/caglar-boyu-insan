@@ -21,6 +21,13 @@ Linki telefonda aç, dosyayı indir ve kur. İlk kurulumda telefon "bilinmeyen k
 - `android/` — Android uygulama kabı (Capacitor)
 - `.github/workflows/android.yml` — APK'yı otomatik üreten iş akışı
 
+## Oyun sistemleri
+- **Yarım Taş** (`src/story/yarimtas.js`): 14 çağı bağlayan gizem. Her çağın ikinci akşamından sonra (kaçırılırsa çağ biterken) taşıyıcı gelir; `bag` puanı finali belirler.
+- **Heybe** (`src/story/heybe.js`): her çağın sonunda bir eşya seçilir, akşamları açılır; satılır, armağan edilir ya da saklanır.
+- **Beceri anları** (`src/beceri.js`, hangi seçime bağlı oldukları `src/story/beceriler.js`): kaybetmek hikâyeyi durdurmaz, geçilebilir.
+- **Ek olaylar** (`src/story/olaylar2.js`) ve **Günlük** (`src/gunluk.js`): tarih notları `src/story/gercekler.js` içindedir; yalnızca yerleşik bilgiler yazılır.
+- **Test:** `npm test` oyunu 400 kez baştan sona oynar. APK, bu test geçmeden üretilmez.
+
 ## Oyunun sonu
 14. çağ bitince "Yolculuk tamamlandı" ekranı açılır: her çağdaki akıl/beden izi gösterilir.
 "Ya diğerini seçseydin?" ile herhangi bir çağın başına dönülüp farklı kararlar denenebilir;

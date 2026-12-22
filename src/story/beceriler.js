@@ -1,0 +1,48 @@
+// Hangi seçim hangi beceri anını açar. Kaybetmek hikâyeyi durdurmaz; kazanmak küçük bir ek verir.
+// 'çağ|sahne|seçimin başı': [oyun, başlık, kazanınca, kaçırınca, seçenekler]
+export const BECERI = {
+  '1|s1|Közleri taşlarla': ['denge', 'Közü canlı tut', 'Köz hiç sönmüyor.', 'Köz zayıfladı ama yaşıyor.'],
+  '1|s3|Yeni bir kalem yont': ['vur', 'Çakmaktaşını yont', 'Tek parça, keskin bir uç.', 'Kenarı eğri ama iş görür.'],
+  '1|q1|Taş baltayla': ['vur', 'Kayayı ritimle döv', 'Taş senin istediğin yerden açılıyor.', 'Kolların yoruldu, taş pek yorulmadı.'],
+  '1|q3|Bir şarkı başlat': ['hafiza', 'Ezgiyi tekrarla', 'Elli kişi tek nefes çekiyor.', 'Ezgi dağıldı ama gülerek çektiler.', { set: 'hayvan' }],
+  '1|z3|Akrebi sen kazı': ['vur', 'Kabartmayı oy', 'Akrep taştan çıkacak gibi.', 'Biraz yengece benzedi.'],
+  '2|h2|Kabı ateşin içinde': ['denge', 'Fırının ısısını koru', 'Kap tertemiz çınlıyor.', 'İnce bir çatlak. Olsun, su tutuyor.'],
+  '2|c10|Herkesle birlikte toprak set': ['vur', 'Toprağı sıkıştır', 'Set taş gibi.', 'Set sızdırıyor ama ayakta.'],
+  '3|y1|"Yazmayı öğrenmek': ['hafiza', 'İşaretleri aklında tut', 'Kâtip kaşını kaldırıyor: "Hızlısın."', 'Kâtip kili düzlüyor: "Baştan."', { set: 'civi' }],
+  '3|y3|Kendine taştan silindir': ['ayna', 'Mührü ters kazı', 'Kile bastığında tam istediğin gibi.', 'Aslan ters yöne bakıyor. Artık senin mührün bu.'],
+  '3|v1|Mühürleri tek tek': ['ayna', 'Mühürlerin izini eşleştir', 'Hiçbir sahte gözünden kaçmıyor.', 'Birini iki kez kontrol etmek zorunda kaldın.'],
+  '4|g6|Direğe sarıl': ['denge', 'Dengeni kaybetme', 'Dalga geçiyor. Sen hâlâ ayaktasın.', 'Dalga seni savuruyor ama ipi bırakmıyorsun.'],
+  '4|n1|Mühürleri tek tek incele': ['ayna', 'Baskıyı mühürle eşleştir', 'Hangi mührün eksik olduğunu buldun.', 'Uzun sürdü ama bir iz var.'],
+  '4|m5a|Kil kopyasını': ['hafiza', 'Satırı ezberden yaz', 'Bir çivi bile şaşmıyor.', 'İki satırı silip yeniden yazdın.', { set: 'civi' }],
+  '5|v6|Boğa başlarından': ['denge', 'Bronzu tam sıcaklıkta tut', 'Boğanın gözleri parlıyor.', 'Kulağının biri kısa kaldı.'],
+  '5|s4|Çekiçle damgayı': ['vur', 'Sikkeyi bas', 'Aslan tam ortada.', 'Aslanın kuyruğu dışarıda kaldı.'],
+  '5|e_dugum|Çözmeyi dene': ['hafiza', 'Düğümün yolunu izle', 'Bir ilmek gevşiyor. Yalnızca bir ilmek.', 'Düğüm seni yendi. Herkesi yendiği gibi.', { set: 'renk' }],
+  '6|b4|Derileri kireçli suda': ['vur', 'Deriyi kazı', 'İnce, bembeyaz bir yaprak.', 'Bir köşesi delindi. O köşeden kitap ayracı olur.'],
+  '6|r8b|Antrenmanı dene': ['vur', 'Tam zamanında karşıla', 'Eğitmen başını sallıyor.', 'Omzunda bir morluk, yüzünde bir gülümseme.'],
+  '6|g4|Notlarını temize': ['hafiza', 'Dikiş sırasını hatırla', 'Galenos sana bakıp notu değiştirmiyor.', 'Galenos üçüncü satırı düzeltiyor.', { set: 'renk' }],
+  '7|n2|Yangını söndürmeye': ['denge', 'Su zincirini koru', 'Kovalar hiç boş dönmüyor.', 'Zincir iki kez koptu, iki kez bağlandı.'],
+  '7|a1|Anthemios': ['hafiza', 'Kemerlerin sırasını izle', 'Anthemios: "Sen bunu görmüşsün."', 'Anthemios kumda yeniden çiziyor.', { set: 'renk' }],
+  '8|s4|Kazıma bıçağını al': ['vur', 'Deriyi incelt', 'Ahi Evran deriyi ışığa tutup gülümsüyor.', 'Biraz kalın kaldı. Çizmelik olur.'],
+  '8|r4|Bir yıldızın yolunu': ['hafiza', 'Yıldızların sırasını izle', 'Yolun ucu tam yerine düşüyor.', 'Bir bulut geçti. Yarın gece yine bakarsın.', { set: 'yildiz' }],
+  '9|m4|Harf dök': ['denge', 'Kurşunun ısısını tut', 'Harf kalıptan pürüzsüz çıkıyor.', 'Kuyruğu eksik bir harf. Eritip yeniden.'],
+  '9|m4|Harfleri kasalara': ['ayna', 'Ters harfin düzünü bul', 'Elin artık gözünden hızlı.', 'Bir kasa karıştı. Müteferrika görmedi.'],
+  '9|m5|Kolu bir daha çek': ['vur', 'Baskı kolunu çek', 'Mürekkep her köşeye eşit.', 'Sol kenarı soluk çıktı.'],
+  '10|h4|Kartların mantığını': ['hafiza', 'Delik düzenini çöz', 'Kart konuşuyor, sen anlıyorsun.', 'Çiçek yerine lahana çıktı. Güzel bir lahana.', { set: 'renk' }],
+  '10|t1|Direk dikenlere': ['vur', 'Direği yere çak', 'Direk rüzgâra bana mısın demiyor.', 'Biraz eğik. Karşı kıyıdan belli olmaz.'],
+  '10|t4b|"Bekliyoruz" yaz': ['mors', 'Kısa ve uzun dokun', 'Karşı uç hemen yanıt veriyor.', 'Karşı uç "tekrar" istiyor. Sonunda anlıyor.', { kelime: 'BEKLE' }],
+  '11|a3|Cümleni yaz: "Ben çok': ['dizgi', 'Harfleri sıraya diz', 'Hacer Hanım kırmızı kalemini hiç kaldırmıyor.', 'Bir harf ters. Hacer Hanım gülümsüyor.', { kelime: 'TAŞÇAĞI' }],
+  '11|a3|Cümleni yaz: "Erciyes': ['dizgi', 'Harfleri sıraya diz', 'Dağ bile okuyabilir.', 'Dağın adı biraz kaydı.', { kelime: 'ERCİYES' }],
+  '11|k1|Temel kazısına': ['vur', 'Kazmayı ritimle vur', 'Öğlene kadar iki kişilik yer açtın.', 'Toprak sert, sen daha sert. Az farkla.'],
+  '11|k7|Döküm sıcaklığını': ['denge', 'İbreyi kırmızıya kaçırma', 'Demir kusursuz akıyor.', 'İbre iki kez titredi. Demir yine de aktı.'],
+  '12|d1|Kaporta ekibine': ['vur', 'Sacı elle döv', 'Çamurluk ayna gibi.', 'Küçük bir göçük. Boya kapatır.'],
+  '12|g4|Montaj bandında': ['vur', 'Banda yetiş', 'Bant sana yetişemiyor.', 'Üç somun elinde kaldı.'],
+  '12|e_antenci|Çatıya çık': ['denge', 'Anteni tam yöne tut', 'Aşağıdan bir çığlık: "Oldu, oldu!"', '"Oldu... yok gitti... oldu..." Karlı ama izleniyor.'],
+  '13|n3|İlk e-postanı': ['dizgi', 'Harfleri sırayla bas', 'Gönderildi. Tek seferde.', 'Gönderildi. Bir harfi eksik. Kimse fark etmedi.', { kelime: 'MERHABA' }],
+  '13|e_disket|Disketi başka': ['hafiza', 'Bozuk blokları izle', 'Tez kurtuldu. Kaynakça dahil.', 'Tez kurtuldu. Kaynakça gitti.', { set: 'renk' }],
+  '14|i4|Robotları yönetmeyi': ['hafiza', 'Komut dizisini tekrarla', 'On iki robot tek beden gibi.', 'Robotun biri sana el salladı. Komut o değildi.', { set: 'renk' }],
+  '14|k1|Ekiple dal': ['denge', 'Nefesini düzenle', 'Hava yetiyor. Zaman yetiyor.', 'Biraz erken çıktın. Yine de gördün.'],
+};
+export function beceriBul(era, scene, text) {
+  for (const k of Object.keys(BECERI)) { const [e, s, t] = k.split('|'); if (Number(e) === era && s === scene && text.startsWith(t)) return BECERI[k]; }
+  return null;
+}

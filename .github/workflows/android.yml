@@ -31,6 +31,7 @@ jobs:
       - name: Oyunu derle
         run: |
           npm ci
+          npm test
           npm run build
           npx cap sync android
 

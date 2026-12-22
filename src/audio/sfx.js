@@ -1,5 +1,4 @@
 // Kodla üretilen kısa sesler ve sahne ortam sesi (ateş, yağmur, rüzgâr, deniz, kalabalık). Ses dosyası yok.
-import { musicEnabled } from './music.js';
 
 let c = null, out = null, nb = null, amb = null, ambKind = '';
 function ctx() {
@@ -34,8 +33,27 @@ const SES = {
   cag: () => { tone(82, 78, 3.6, 0.5); tone(164, 163, 3, 0.18); tone(247, 246, 2.4, 0.09); hiss(300, 0.5, 1.6, 0.12); },
   ruya: () => { [294, 440, 554, 659].forEach((f, i) => tone(f, f * 1.003, 2.6, 0.05, 'sine', i * 0.28)); },
 };
-export function sfx(name) { if (musicEnabled() && ctx()) SES[name]?.(); }
-export function titre(ms) { try { navigator.vibrate?.(ms); } catch { /* desteklenmiyor */ } }
+SES.cekic = () => { tone(720, 610, 0.22, 0.16, 'triangle'); tone(1450, 1400, 0.12, 0.07); hiss(2600, 1.4, 0.05, 0.22); tone(130, 70, 0.14, 0.4); };
+SES.basari = () => { [392, 494, 587, 784].forEach((f, i) => tone(f, f, 0.9, 0.1, 'triangle', i * 0.1)); };
+SES.olmadi = () => { [330, 262].forEach((f, i) => tone(f, f * 0.98, 0.5, 0.1, 'triangle', i * 0.16)); };
+SES.tas = () => { tone(1250, 1180, 0.5, 0.1); tone(1870, 1820, 0.35, 0.05); hiss(3000, 2, 0.05, 0.2); [220, 330, 440].forEach((f, i) => tone(f, f, 2.8, 0.06, 'sine', 0.25 + i * 0.12)); };
+let mors = null;
+// Hafıza oyununun notaları ve basılı tutulan mors sesi
+export function nota(i) {
+  if (i === 'dur') { if (mors) { const m = mors; mors = null; m.g.gain.setTargetAtTime(0, c.currentTime, 0.01); m.o.stop(c.currentTime + 0.1); } return; }
+  if (!sesAcik() || !ctx()) return;
+  if (i === 'mors') { nota('dur'); const o = c.createOscillator(), g = c.createGain(); o.frequency.value = 620; g.gain.value = 0; g.gain.setTargetAtTime(0.12, c.currentTime, 0.008); o.connect(g); g.connect(out); o.start(); mors = { o, g }; return; }
+  tone([294, 349, 440, 523][i], [294, 349, 440, 523][i], 0.5, 0.16, 'triangle');
+}
+// Ayarlar: müzikten bağımsız ses efekti ve titreşim anahtarları
+const oku = (k) => { try { return localStorage.getItem(k) !== '0'; } catch { return true; } };
+const yaz = (k, v) => { try { localStorage.setItem(k, v ? '1' : '0'); } catch { /* yalnızca bu oturumda geçerli */ } };
+const AYAR = { ses: oku('ayar_ses'), titre: oku('ayar_titre') };
+export const sesAcik = () => AYAR.ses;
+export const titreAcik = () => AYAR.titre;
+export function ayarla(k, v) { AYAR[k] = v; yaz('ayar_' + k, v); if (k === 'ses' && !v) stopAmbience(); }
+export function sfx(name) { if (sesAcik() && ctx()) SES[name]?.(); }
+export function titre(ms) { if (!AYAR.titre) return; try { navigator.vibrate?.(ms); } catch { /* desteklenmiyor */ } }
 
 const ORTAM = {
   ates: ['gece_ates', 'ziyafet', 'gobekli_gece', 'gece_dam', 'gece_dam_kisi', 'gordion_soylen', 'yangin_sehir', 'ahsap_yangin', 'atolye', 'demir_fabrika', 'yuksek_firin', 'urartu_atolye', 'ev_ici'],
@@ -55,7 +73,7 @@ export function stopAmbience() {
   clearInterval(a.iv); setTimeout(() => { try { a.s.stop(); a.l.stop(); } catch { /* bitti */ } a.g.disconnect(); }, 1800);
 }
 export function setAmbience(bg) {
-  const k = musicEnabled() ? KIND[bg] || '' : '';
+  const k = sesAcik() ? KIND[bg] || '' : '';
   if (k === ambKind) return;
   stopAmbience();
   if (!k || !ctx()) return;
@@ -72,5 +90,5 @@ export function setAmbience(bg) {
   amb = { s, l, g, iv };
 }
 export function pauseSfx() { c?.suspend().catch(() => {}); }
-export function resumeSfx() { if (musicEnabled()) c?.resume().catch(() => {}); }
+export function resumeSfx() { if (sesAcik()) c?.resume().catch(() => {}); }
 document.addEventListener('visibilitychange', () => (document.hidden ? pauseSfx() : resumeSfx()));

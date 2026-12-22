@@ -12,6 +12,12 @@ import { sceneSVG, hands, viewBoxFor } from './art/scenes.js';
 import './art/scenes2.js';
 import { panorama, walker } from './art/scenes3.js';
 import { yankiSec, hatiralar } from './story/yankilar.js';
+import { attachOlaylar } from './story/olaylar2.js';
+import { TAS, SONLAR } from './story/yarimtas.js';
+import { cagEsyalari, esyaBul, esyaSVG, tasSVG } from './story/heybe.js';
+import { beceriBul } from './story/beceriler.js';
+import { beceriOyna } from './beceri.js';
+import { gunlukAc, nisanlar, tasPortre, yaziBoyu } from './gunluk.js';
 import { setFx, stopFx } from './fx.js';
 import { sfx, titre, setAmbience, stopAmbience } from './audio/sfx.js';
 import { ERA1 } from './story/cag1.js';
@@ -40,10 +46,11 @@ const muzikBtn = () => `<button class="muzik${musicEnabled() ? '' : ' off'}" ari
 function toggleMusic(btn) {
   const on = setMusicEnabled(!musicEnabled());
   btn.classList.toggle('off', !on);
-  if (!on) stopAmbience(); else if (stage?.isConnected) setAmbience(stage.querySelector('.bg-layer').dataset.bg);
+
 }
 
 const ERAS = { 1: ERA1, 2: ERA2, 3: ERA3, 4: ERA4, 5: ERA5, 6: ERA6, 7: ERA7, 8: ERA8, 9: ERA9, 10: ERA10, 11: ERA11, 12: ERA12, 13: ERA13, 14: ERA14 };
+attachOlaylar(Object.values(ERAS));
 attachNights(Object.values(ERAS));
 const app = document.getElementById('app');
 let st = null;
@@ -203,20 +210,36 @@ function buildStage() {
       <div class="card"><div class="k">ENERJİ</div><div class="v" data-h="enerji"></div><div class="bar"><i></i></div></div>
     </div>
     <div class="tag"></div>
-    <button class="reset" aria-label="En baştan başla">↺</button>
-    ${muzikBtn()}
+    <button class="menu-btn" aria-label="Günlük"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M12 6.5C9.5 4.6 6.500 4.300 3 4.500V18.500C6.500 18.300 9.500 18.600 12 20.500C14.500 18.600 17.500 18.300 21 18.500V4.500C17.500 4.300 14.500 4.600 12 6.500ZM12 6.500V20.500"/></svg></button>
+    <div class="kisi"></div>
     <div class="text"></div>
     <div class="next-hint tap-hint"></div>
     <div class="choices"></div>
   </div>`);
   stage.addEventListener('click', (e) => {
-    const mb = e.target.closest('.muzik');
-    if (mb) return toggleMusic(mb);
-    if (e.target.closest('.reset')) return st.sandbox ? leaveSandbox() : confirmRestart(() => avatarScreen(st.avatar));
+    if (e.target.closest('.menu-btn')) return gunluk();
     if (e.target.closest('.choices')) return;
     advance();
   });
   show(stage);
+}
+
+function gunluk() {
+  stage.querySelector('.menu-btn').classList.remove('yeni');
+  gunlukAc(app, st, ERAS, {
+    bastan: () => (st.sandbox ? leaveSandbox() : confirmRestart(() => avatarScreen(st.avatar))),
+    ayarDegisti: () => { if (stage?.isConnected) setAmbience(stage.querySelector('.bg-layer').dataset.bg); },
+  });
+}
+
+// Yeni kazanılan nişanları bildirir.
+function nisanBak() {
+  if (st.sandbox) return;
+  const yeni = nisanlar(st).filter((x) => x.var && !(st.nisan || []).includes(x.ad));
+  if (!yeni.length) return;
+  st.nisan = [...(st.nisan || []), ...yeni.map((x) => x.ad)];
+  if (!stage?.isConnected) return;
+  setTimeout(() => { if (stage?.isConnected) { toast(`Nişan: ${yeni[0].ad}`, 'nisan'); sfx('basari'); stage.querySelector('.menu-btn').classList.add('yeni'); } }, 2300);
 }
 
 function hud(prev) {
@@ -249,7 +272,7 @@ function startScene(prev) {
   if (sc.year) st.yil = sc.year;
   if (sc.currency) st.birim = sc.currency;
   if (sc.place) st.yer = sc.place;
-  stage.classList.remove('choosing');
+  stage.classList.remove('choosing', 'kalabalik');
   stage.classList.toggle('text-top', !!sc.textTop);
 
   const bgLayer = stage.querySelector('.bg-layer');
@@ -265,6 +288,15 @@ function startScene(prev) {
   }
   const hl = stage.querySelector('.hands-layer');
   if (hl.dataset.pose !== sc.hands) { hl.innerHTML = hands(sc.hands, st.avatar, st.era); hl.dataset.pose = sc.hands; }
+
+  // Yarım Taş taşıyıcısı ya da heybeden çıkan eşya: çerçeveli bir portre olarak gösterilir.
+  const kb = stage.querySelector('.kisi'), kk = sc.kisi ? 'k' + st.era : sc.esya ? sc.esya.id : '';
+  if (kb.dataset.k !== kk) {
+    kb.dataset.k = kk;
+    kb.className = `kisi${kk ? ' ac' : ''}${sc.esya ? ' esya' : ''}`;
+    kb.innerHTML = sc.kisi ? `<div class="k-yuz">${tasPortre(st.era)}</div><div class="k-ad"><i>${tasSVG(sc.kisi.final && st.scene === '__tas_sonuc')}</i>${sc.kisi.ad}</div>` : sc.esya ? `<div class="k-yuz">${esyaSVG(sc.esya)}</div>` : '';
+    if (sc.kisi) sfx('tas');
+  }
 
   hud(prev);
   lines = sc.lines.filter((l) => typeof l === 'string' || l.when(st)).map((l) => (typeof l === 'string' ? l : l.text));
@@ -328,19 +360,24 @@ function showChoices() {
   const box = stage.querySelector('.choices');
   box.innerHTML = '';
   box.classList.remove('done');
+  stage.classList.toggle('kalabalik', sc.choices.filter((c) => !c.show || c.show(st)).length >= 5);
   sc.choices.forEach((c, i) => {
     if (c.show && !c.show(st)) return;
     const reqOk = !c.req || c.req(st);
     const ok = canAfford(st, c.cost) && reqOk;
+    const bec = beceriBul(st.era, st.scene, c.text);
     const info = !reqOk ? c.reqText || 'Koşul sağlanmadı' : c.info || costText(c.cost);
-    const b = el(`<button class="choice ${ok ? '' : 'locked'}${c.night ? ' night' : ''}" style="animation-delay:${i * 0.08}s">
-      <span>${c.night ? '<i class="star">✦</i>' : ''}${esc(c.text)}</span>${info ? `<span class="cost">${ok ? '' : '🔒 '}${esc(info)}</span>` : ''}</button>`);
+    const b = el(`<button class="choice ${ok ? '' : 'locked'}${c.night || c.heybe ? ' night' : ''}" style="animation-delay:${i * 0.08}s">
+      <span>${c.night ? '<i class="star">✦</i>' : ''}${esc(c.text)}${bec ? '<small class="bec">beceri</small>' : ''}</span>${info ? `<span class="cost">${ok ? '' : '🔒 '}${esc(info)}</span>` : ''}</button>`);
     b.addEventListener('click', () => {
       if (!ok) { sfx('kilit'); b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); return; }
       if (box.classList.contains('done')) return;
       box.classList.add('done'); b.classList.add('picked'); // seçilen kart parlar, diğerleri söner
       sfx('sec'); titre(18);
-      setTimeout(() => choose(i), 340);
+      setTimeout(async () => {
+        const sonuc = bec ? await beceriOyna(stage, bec) : null;
+        choose(i, bec ? { beceri: sonuc, tur: bec[0] } : {});
+      }, 340);
     });
     box.appendChild(b);
   });
@@ -352,8 +389,15 @@ async function choose(i, opts = {}) {
   const prev = { para: st.para, enerji: st.enerji };
   const eff = opts.free ? {} : sc.choices[i].effect || {};
   applyChoice(era, st, i, Math.random, opts);
+  if (opts.beceri) {
+    st.ustalik = (st.ustalik || 0) + 1;
+    applyEffect(st, opts.tur === 'vur' || opts.tur === 'denge' ? { beden: 1, enerji: 5 } : { akil: 1, enerji: 5 });
+  }
+  nisanBak();
   await save(st); // checkpoint
-  if (!sc.hub && sc.choices.filter((x) => !x.show || x.show(st)).length > 1) {
+  if (opts.beceri) toast('Ustalık: +5 enerji', opts.tur === 'vur' || opts.tur === 'denge' ? 'beden' : 'akil');
+  else if (sc.kisi && sc.choices.length > 1) toast((st.soy.sec[st.era] !== undefined && TAS[st.era].choices[i].bag >= 2) ? 'Bağ güçlendi' : 'Taş bunu hatırlayacak', 'tas');
+  else if (!sc.hub && sc.choices.filter((x) => !x.show || x.show(st)).length > 1) {
     const a = eff.akil || 0, b = eff.beden || 0;
     if (a > b) { toast('Aklın iz bıraktı', 'akil'); sfx('akil'); } else if (b > a) { toast('Bedenin iz bıraktı', 'beden'); sfx('beden'); } else toast('Seçimin kaydedildi');
   }
@@ -396,7 +440,10 @@ function endScreen() {
   s.addEventListener('click', async (e) => {
     const a = e.target.closest('[data-a]')?.dataset.a;
     if (a === 'bas') confirmRestart(() => avatarScreen(st.avatar));
-    if (a === 'ileri') {
+    if (a === 'ileri') return heybeSec(ileri);
+  });
+  const ileri = async () => {
+    {
       const ne = ERAS[st.era + 1];
       st.eraLog = (st.eraLog || []).filter((l) => l.era !== st.era).concat([eraStats(st, st.era)]);
       const carry = ne.carry ? ne.carry(st) : '';
@@ -418,6 +465,30 @@ function endScreen() {
       await save(st);
       if (y.length) dream(y, () => eraCard(carry)); else eraCard(carry);
     }
+  };
+  show(s);
+}
+
+// ---------- Heybe: çağdan tek bir eşya al ----------
+function heybeSec(done) {
+  const l = cagEsyalari(st.era).filter((x) => !(st.heybe || []).includes(x.id));
+  if (!l.length || st.heybeSecildi?.includes(st.era)) return done();
+  const s = el(`<div class="screen era-card heybe-sec">
+    <div class="era-text">
+      <h1 class="era-name">Yanına ne alırsın?</h1>
+      <p class="subtitle">Bu çağdan yalnızca bir eşya alabilirsin. Gerisi burada kalacak.</p>
+      <div class="h-liste">${l.map((x) => `<button data-id="${x.id}"><span class="h-simge">${esyaSVG(x)}</span><span><b>${esc(x.ad)}</b>${fmt(x.not)}</span></button>`).join('')}</div>
+      <button class="btn ghost small" data-id="">Hiçbirini alma</button>
+    </div></div>`);
+  s.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-id]');
+    if (!b || s.dataset.ok) return;
+    s.dataset.ok = '1';
+    st.heybeSecildi = [...(st.heybeSecildi || []), st.era];
+    if (b.dataset.id) { st.heybe = [...(st.heybe || []), b.dataset.id]; b.classList.add('on'); sfx('sec'); titre(18); if (st.heybe.length >= 6) st.doluHeybe = true; }
+    nisanBak();
+    await save(st);
+    setTimeout(done, b.dataset.id ? 480 : 0);
   });
   show(s);
 }
@@ -450,6 +521,7 @@ function gameEndScreen() {
       <div class="era-meta">On dört çağ, ${toplamKarar} karar. Yüzyıllar boyunca çoğunlukla ${yol} yaslandın.</div>
       <div class="legend"><span><i class="ba"></i>akıl</span><span><i class="bb"></i>beden</span></div>
       <div class="erows">${rows}</div>
+      ${sonHTML()}
       ${hatiralar(st).length ? `<div class="hatira"><h2>Taşların hatırladıkları</h2>${hatiralar(st).map(([e, t]) => `<p><b>${e}</b>${esc(t)}</p>`).join('')}</div>` : ''}
       <button class="btn" data-a="diger">Ya diğerini seçseydin?</button>
       <button class="btn ghost" data-a="bas">En baştan başla</button>
@@ -461,6 +533,14 @@ function gameEndScreen() {
     if (a === 'diger') eraPicker();
   });
   show(s);
+}
+
+// Yarım Taş'ın sonu ve heybede kalanlar
+function sonHTML() {
+  const f = Object.keys(SONLAR).find((k) => st.flags.includes(k)), h = (st.heybe || []).map(esyaBul).filter(Boolean);
+  return `${f ? `<div class="son-tas"><i>${tasSVG(f !== 'tas_sakladi')}</i><p>${esc(SONLAR[f])}</p></div>` : ''}
+    ${h.length ? `<div class="hatira"><h2>Heybende kalanlar</h2><div class="son-heybe">${h.map((x) => `<figure>${esyaSVG(x)}<figcaption>${esc(x.ad)}</figcaption></figure>`).join('')}</div></div>` : ''}
+    <div class="hatira"><h2>Nişanların</h2><p>${esc(nisanlar(st).filter((x) => x.var).map((x) => x.ad).join(', ') || 'Henüz yok')}</p></div>`;
 }
 
 function eraPicker() {
@@ -587,5 +667,6 @@ if (Capacitor.isNativePlatform()) {
   CapApp.addListener('backButton', () => CapApp.minimizeApp());
 }
 app.addEventListener('click', (e) => { if (e.target.closest('.btn, .tab, .opt, .sw')) sfx('dokun'); });
+yaziBoyu();
 initMusic();
 titleScreen();

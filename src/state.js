@@ -22,6 +22,9 @@ export function newGame(avatar) {
     history: [], // [{ era, scene, choice }] — oyun sonu "ya diğerini seçseydin" modu için
     eraLog: [], // her çağın sonunda { era, akil, beden, para, karar }
     eraStarts: {}, // her çağın başındaki durum (yeniden deneme için)
+    soy: { bag: 0, sec: {} }, // Yarım Taş: bağ ve çağlardaki seçimler
+    heybe: [], // taşınan eşyaların kimlikleri
+    ustalik: 0, // başarılan beceri anları
     finished: false,
   };
 }
@@ -29,7 +32,9 @@ export function newGame(avatar) {
 export async function load() {
   try {
     const { value } = await Preferences.get({ key: KEY });
-    return value ? JSON.parse(value) : null;
+    if (!value) return null;
+    // Eski sürüm kayıtlarında olmayan alanlar varsayılanla tamamlanır.
+    return { soy: { bag: 0, sec: {} }, heybe: [], ustalik: 0, ...JSON.parse(value) };
   } catch {
     return null;
   }

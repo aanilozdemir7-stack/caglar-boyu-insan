@@ -1,6 +1,8 @@
 // Oyun akışının kuralları (arayüzden bağımsız): sahne bulma, seçim sonrası hedef,
 // rastgele olaylar ve "akşam" düzeni. Testler de bu dosyayı kullanır.
 import { applyEffect } from './rules.js';
+import { TAS } from './story/yarimtas.js';
+import { esyaBul, esyaDeger } from './story/heybe.js';
 
 // Hedefler:
 //  'sahne'            → doğrudan o sahne
@@ -9,12 +11,57 @@ import { applyEffect } from './rules.js';
 //  '@aksam' + then    → akşam düzeni (3 iş seç), ardından bir olay, sonra then
 export const HUB = '__aksam';
 export const HUB_RES = '__aksam_sonuc';
+export const TASS = '__tas'; // Yarım Taş sahnesi
+export const TASS_RES = '__tas_sonuc';
+export const HEYBE = '__heybe';
+export const HEYBE_RES = '__heybe_sonuc';
 const HUB_ACTS = 3;
 
 export function getScene(era, st) {
   if (st.scene === HUB) return hubScene(era, st);
   if (st.scene === HUB_RES) return hubResult(era, st);
+  if (st.scene === TASS) return tasScene(st);
+  if (st.scene === TASS_RES) {
+    const t = TAS[st.era];
+    return { bg: st.tasBg, hands: 'dinlen', ozel: true, kisi: t, lines: t.choices[st.soy.sec[st.era]].res, choices: [{ text: 'Devam et', to: '@tasbitti' }] };
+  }
+  if (st.scene === HEYBE) return heybeScene(st);
+  if (st.scene === HEYBE_RES) {
+    const x = esyaBul(st.hub.esya), k = st.hub.esyaSec;
+    const lines = k === 'sat' ? [`*${x.ad}* el değiştiriyor. Karşılığında ${st.hub.kazanc} ${st.birim || era.currency}.`, 'Heyben biraz hafifledi. Sen de *biraz*.']
+      : k === 'ver' ? [`${x.ver || 'Birine armağan ediyorsun. Nereden geldiğini *anlatmadan*.'}`, 'Yüzündeki gülümseme taşıdığın her şeyden *hafif*.']
+      : [x.hatira, 'Yeniden sarıp yerine *koyuyorsun*.'];
+    return { bg: st.hub.bg || era.hub.bg, hands: 'dinlen', hub: true, esya: x, lines, choices: [{ text: 'Devam et', to: '@geri' }] };
+  }
   return era.scenes[st.scene];
+}
+
+function tasScene(st) {
+  const t = TAS[st.era];
+  // Eski sürüm kaydıyla gelen oyuncu Nar'ı görmedi: önce o gece hatırlatılır.
+  const ilk = st.era > 1 && !(1 in soyOf(st).sec) && Object.keys(st.soy.sec).length === 0
+    ? ['Bu gece çok eski bir anı geri geliyor. Taş Devri\'nde *Nar* adında bir kız. Alnında bir tutam beyaz saç.', 'Bir çakmaktaşını ikiye bölmüştünüz. Yarısı onda kaldı. Öbür yarısı hâlâ senin *kesende*.'] : [];
+  return { bg: st.tasBg, hands: 'dinlen', ozel: true, kisi: t, lines: [...ilk, ...t.lines], choices: t.choices.map((c, i) => ({ text: c.text, cost: c.cost, effect: c.effect, to: '@tas', i })) };
+}
+// Çağın ikinci akşamının sonunda (kaçırılırsa çağ biterken) Yarım Taş'ın taşıyıcısı gelir.
+const soyOf = (st) => (st.soy = st.soy || { bag: 0, sec: {} });
+function tasGoster(era, st, then, bg) {
+  if (!TAS[st.era] || st.era in soyOf(st).sec) return false;
+  st.tasBg = bg; st.tasThen = then; st.scene = TASS;
+  return true;
+}
+
+function heybeScene(st) {
+  const x = esyaBul(st.hub.esya), d = esyaDeger(x, st.era);
+  return {
+    bg: st.hub.bg, hands: 'uzan', hub: true, esya: x,
+    lines: [`Heybenden *${x.ad}* çıkıyor.`, x.not],
+    choices: [
+      { text: 'Sat', to: '@esya', k: 'sat', info: `+${d}`, effect: { para: d } },
+      { text: 'Birine armağan et', to: '@esya', k: 'ver', effect: { akil: 1, beden: 1 } },
+      { text: 'Hatırla ve sakla', to: '@esya', k: 'sakla', effect: { enerji: 15 } },
+    ],
+  };
 }
 
 // "Bu gece" olayları: o akşama özgü, bir kez yaşanan işler (story/geceler.js).
@@ -55,6 +102,7 @@ function hubScene(era, st) {
     lines,
     choices: [
       ...nights.map((n) => ({ text: n.text, cost: n.cost, effect: n.effect, to: '@akt', act: n.id, night: true, info: n.cost ? undefined : 'bu gece' })),
+      ...(st.heybe?.length && !(st.heybeAcildi || []).includes(st.era) ? [{ text: 'Heybeni aç', to: '@heybe', heybe: true, info: `${st.heybe.length} eşya` }] : []),
       ...acts.map((a) => ({ text: a.text, cost: a.cost, effect: a.effect, req: a.req, reqText: a.reqText, to: '@akt', act: a.id })),
       { text: 'Erken uyu', effect: { enerji: 10 }, to: '@uyu', info: '+10 enerji' },
     ],
@@ -80,7 +128,10 @@ function pickEvent(era, st, then, rnd) {
 function endHub(era, st, rnd) {
   const then = st.hub.then;
   st.nightsOffered = [...new Set([...(st.nightsOffered || []), ...(st.hub.nights || []).map((id) => nightKey(st, id))])];
+  const bg = st.hub.bg || era.hub.bg;
   st.hub = null;
+  st.aksamSay = st.aksamSay?.era === st.era ? { era: st.era, n: st.aksamSay.n + 1 } : { era: st.era, n: 1 };
+  if (st.aksamSay.n >= 2 && !TAS[st.era].final && tasGoster(era, st, then, bg)) return TASS;
   return pickEvent(era, st, then, rnd);
 }
 
@@ -89,9 +140,27 @@ export function applyChoice(era, st, choiceIndex, rnd = Math.random, { free = fa
   const sc = getScene(era, st);
   const c = sc.choices[choiceIndex];
   if (!free) applyEffect(st, c.effect);
-  if (!sc.hub) st.history.push({ era: st.era, scene: st.scene, choice: choiceIndex });
+  if (!sc.hub && !sc.ozel) st.history.push({ era: st.era, scene: st.scene, choice: choiceIndex });
   const curBg = sc.bg;
   switch (c.to) {
+    case '@tas': {
+      const t = TAS[st.era].choices[c.i], soy = soyOf(st);
+      soy.sec[st.era] = c.i; soy.bag += t.bag;
+      if (t.flag) st.flags.push(t.flag);
+      st.scene = TASS_RES; break;
+    }
+    case '@tasbitti': st.scene = st.tasThen; st.tasThen = null; break;
+    case '@heybe':
+      st.heybeAcildi = [...(st.heybeAcildi || []), st.era];
+      st.hub.left -= 1;
+      st.hub.esya = st.heybe[Math.floor(rnd() * st.heybe.length)];
+      st.scene = HEYBE; break;
+    case '@esya':
+      st.hub.esyaSec = c.k;
+      if (c.k === 'sat') st.hub.kazanc = c.effect.para;
+      if (c.k !== 'sakla') st.heybe = st.heybe.filter((id) => id !== st.hub.esya);
+      if (c.k === 'ver') st.armagan = (st.armagan || 0) + 1;
+      st.scene = HEYBE_RES; break;
     case '@don': { const r = st.returnTo; st.returnTo = null; st.scene = r || era.start; break; }
     case '@olay': st.scene = pickEvent(era, st, c.then, rnd); break;
     case '@aksam':
@@ -111,5 +180,7 @@ export function applyChoice(era, st, choiceIndex, rnd = Math.random, { free = fa
     case '@uyu': st.scene = endHub(era, st, rnd); break;
     default: st.scene = c.to;
   }
+  // Çağ bitiyorsa ve taşıyıcıyla karşılaşılmadıysa, önce o sahne.
+  if (era.scenes[st.scene]?.end) tasGoster(era, st, st.scene, curBg);
   return c;
 }
